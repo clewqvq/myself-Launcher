@@ -646,6 +646,18 @@ class ContentMixin:
             "response": response,
         }
         self._save_content_disk_cache()
+
+        for item in items[:2]:
+            if (
+                item.get("source") == "modrinth"
+                and item.get("project_id")
+            ):
+                threading.Thread(
+                    target=self._modrinth_versions,
+                    args=(item["project_id"],),
+                    daemon=True,
+                ).start()
+
         return response
 
     def _modrinth_versions(self, project_id):
@@ -663,6 +675,7 @@ class ContentMixin:
             ),
             timeout=6,
             attempts=1,
+            rank=False,
         )
         self._modrinth_versions_cache[key] = (
             time.time(),
@@ -1014,9 +1027,46 @@ class ContentMixin:
 
         return {"ok": True, "file": path.name}
 
-    def get_content_translations(self, items):
+    def _cached_translation(self, title, slug):
+        for value in (slug, title):
+            key = str(value or "").strip().lower()
+            if key and key in self._translation_cache:
+                return self._translation_cache[key]
+        return None
+
+    def _translation_worker(self, entries):
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [
+                    executor.submit(
+                        self._mcmod_translation,
+                        title,
+                        slug,
+                    )
+                    for _, (title, slug) in entries
+                ]
+
+                for future in as_completed(futures):
+                    try:
+                        future.result()
+                    except Exception:
+                        continue
+
+            self._save_translation_cache()
+        finally:
+            with self._translation_lock:
+                for key, _ in entries:
+                    self._translation_inflight.discard(key)
+
+    def get_content_translations(self, items, wait=False):
         if not isinstance(items, list):
-            return {"ok": True, "translations": {}}
+            return {
+                "ok": True,
+                "translations": {},
+                "pending": 0,
+            }
+
+        self._load_translation_cache()
 
         unique = {}
         for item in items:
@@ -1029,28 +1079,44 @@ class ContentMixin:
                 unique[key] = (title, slug)
 
         translations = {}
+        pending = []
 
-        def translate(entry):
-            key, (title, slug) = entry
-            translation = self._mcmod_translation(title, slug)
-            return key, translation or ""
+        for key, (title, slug) in unique.items():
+            translated = self._cached_translation(title, slug)
 
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            futures = [
-                executor.submit(translate, entry)
-                for entry in unique.items()
-            ]
-            for future in as_completed(futures):
-                try:
-                    key, translated = future.result()
-                    if translated:
-                        translations[key] = translated
-                except Exception:
-                    continue
+            if translated is None:
+                pending.append((key, (title, slug)))
+            elif translated:
+                translations[key] = translated
+
+        if wait and pending:
+            for key, (title, slug) in pending:
+                translation = self._mcmod_translation(title, slug)
+                if translation:
+                    translations[key] = translation
+            pending = []
+        elif pending:
+            with self._translation_lock:
+                new_entries = [
+                    entry
+                    for entry in pending
+                    if entry[0] not in self._translation_inflight
+                ]
+
+                for key, _ in new_entries:
+                    self._translation_inflight.add(key)
+
+            if new_entries:
+                threading.Thread(
+                    target=self._translation_worker,
+                    args=(new_entries,),
+                    daemon=True,
+                ).start()
 
         return {
             "ok": True,
             "translations": translations,
+            "pending": len(pending),
         }
 
     def _content_file_modrinth(

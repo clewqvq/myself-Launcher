@@ -245,6 +245,7 @@ let detailCurrentLoader = "";
 let selectedDetailGameVersion = "";
 let selectedDetailLoader = "";
 let selectedDetailVersion = null;
+const contentDetailCache = new Map();
 let pendingDownloadAction = null;
 let manageCategory = "mods";
 let manageFolder = "";
@@ -840,7 +841,7 @@ async function updateContentTranslations(items) {
     return;
   }
 
-  const translateBatch = async (batch) => {
+  const translateBatch = async (batch, attempts = 30) => {
     if (!batch.length) {
       return;
     }
@@ -858,6 +859,13 @@ async function updateContentTranslations(items) {
 
       if (result?.ok) {
         applyContentTranslations(result.translations || {});
+
+        if (Number(result.pending) > 0 && attempts > 0) {
+          setTimeout(
+            () => translateBatch(batch, attempts - 1),
+            700
+          );
+        }
       }
     } catch {
       // 译名获取失败时保留英文原名。
@@ -1225,6 +1233,28 @@ async function openContentDetail(item) {
   loading.textContent = "正在加载";
   detailModVersions.appendChild(loading);
 
+  const cacheKey = [
+    selectedSourceFolder,
+    selectedVersionId,
+    selectedDownloadCategory,
+    item.source,
+    item.project_id,
+  ].join("|");
+  const cached = contentDetailCache.get(cacheKey);
+
+  if (cached) {
+    detailVersions = cached.items || [];
+    detailTargetDir = cached.target_dir || "";
+    detailCurrentGameVersion =
+      cached.current_game_version || selectedGameVersion || "";
+    detailCurrentLoader = cached.current_loader || "";
+    downloadDetailTarget.textContent = detailTargetDir
+      ? `保存到 ${detailTargetDir}`
+      : "请先导入游戏版本";
+    renderDetailOptions();
+    return;
+  }
+
   try {
     const result =
       await window.pywebview.api.get_content_versions(
@@ -1247,6 +1277,7 @@ async function openContentDetail(item) {
     downloadDetailTarget.textContent = detailTargetDir
       ? `保存到 ${detailTargetDir}`
       : "请先导入游戏版本";
+    contentDetailCache.set(cacheKey, result);
     renderDetailOptions();
   } catch (error) {
     detailModVersions.replaceChildren();

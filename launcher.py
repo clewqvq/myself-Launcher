@@ -43,6 +43,8 @@ class Api(SettingsMixin, AuthMixin, VersionsMixin, DownloadMixin, ContentMixin, 
         self._translation_cache = {}
         self._query_translation_cache = {}
         self._translation_misses = set()
+        self._translation_inflight = set()
+        self._translation_lock = threading.Lock()
         self._translation_path = (
             self.config_path.parent / "translations.json"
         )

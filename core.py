@@ -375,10 +375,16 @@ def _send_to_recycle_bin(path):
         raise RuntimeError(f"无法移入回收站（代码 {result}）")
 
 
-def _fetch_json_urls(urls, timeout=12, attempts=2):
+def _fetch_json_urls(urls, timeout=12, attempts=2, rank=True):
     last_error = None
 
-    for url in _rank_urls(urls):
+    ordered_urls = (
+        _rank_urls(urls)
+        if rank
+        else list(dict.fromkeys(url for url in urls if url))
+    )
+
+    for url in ordered_urls:
         for attempt in range(max(1, attempts)):
             try:
                 request = urllib.request.Request(
