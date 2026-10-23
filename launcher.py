@@ -49,6 +49,10 @@ class Api(SettingsMixin, AuthMixin, VersionsMixin, DownloadMixin, ContentMixin, 
         self._translation_loaded = False
         self._content_search_cache = {}
         self._content_disk_cache = None
+        self._content_version_cache = {}
+        self._content_version_disk_cache = None
+        self._modrinth_versions_cache = {}
+        self._curseforge_files_cache = {}
         self._loader_cache = {}
         self._java_version_cache = {}
         self._java_choice_cache = {}

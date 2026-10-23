@@ -648,6 +648,107 @@ class ContentMixin:
         self._save_content_disk_cache()
         return response
 
+    def _modrinth_versions(self, project_id):
+        key = str(project_id)
+        cached = self._modrinth_versions_cache.get(key)
+
+        if cached and time.time() - cached[0] < 86400:
+            return cached[1]
+
+        project = urllib.parse.quote(key)
+        versions = _fetch_json_urls(
+            (
+                f"https://api.modrinth.com/v2/project/{project}/version",
+                f"{MCIM_BASE}/modrinth/v2/project/{project}/version",
+            ),
+            timeout=6,
+            attempts=1,
+        )
+        self._modrinth_versions_cache[key] = (
+            time.time(),
+            versions,
+        )
+        return versions
+
+    def _curseforge_files(self, project_id):
+        key = str(project_id)
+        cached = self._curseforge_files_cache.get(key)
+
+        if cached and time.time() - cached[0] < 86400:
+            return cached[1]
+
+        url = (
+            f"{MCIM_BASE}/curseforge/v1/mods/"
+            f"{urllib.parse.quote(key)}/files?pageSize=50"
+        )
+        data = _fetch_json_urls(
+            (url,),
+            timeout=6,
+            attempts=1,
+        )
+        files = data.get("data", [])
+        self._curseforge_files_cache[key] = (
+            time.time(),
+            files,
+        )
+        return files
+
+    def _content_version_cache_path(self):
+        return (
+            self.config_path.parent
+            / "cache"
+            / "content_versions.json"
+        )
+
+    def _load_content_version_disk_cache(self):
+        if self._content_version_disk_cache is not None:
+            return self._content_version_disk_cache
+
+        try:
+            data = json.loads(
+                self._content_version_cache_path().read_text(
+                    encoding="utf-8"
+                )
+            )
+        except Exception:
+            data = {}
+
+        self._content_version_disk_cache = (
+            data if isinstance(data, dict) else {}
+        )
+        return self._content_version_disk_cache
+
+    def _save_content_version_disk_cache(self):
+        try:
+            cache = self._load_content_version_disk_cache()
+
+            if len(cache) > 40:
+                ordered = sorted(
+                    cache.items(),
+                    key=lambda item: (
+                        item[1].get("saved_at", 0)
+                        if isinstance(item[1], dict)
+                        else 0
+                    ),
+                )
+                self._content_version_disk_cache = dict(
+                    ordered[-40:]
+                )
+
+            path = self._content_version_cache_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temp = path.with_suffix(".tmp")
+            temp.write_text(
+                json.dumps(
+                    self._content_version_disk_cache,
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            os.replace(temp, path)
+        except Exception:
+            pass
+
     def get_content_versions(
         self,
         category,
@@ -659,88 +760,110 @@ class ContentMixin:
         if category not in MODRINTH_PROJECT_TYPE:
             return {"ok": False, "message": "该分类暂不支持"}
 
-        items = []
-
-        if source == "modrinth":
-            project = urllib.parse.quote(str(project_id))
-            versions = _fetch_json_urls(
-                (
-                    f"{MCIM_BASE}/modrinth/v2/project/{project}/version",
-                    f"https://api.modrinth.com/v2/project/{project}/version",
-                ),
-                timeout=10,
-                attempts=1,
-            )
-
-            for version in versions:
-                files = version.get("files") or []
-                primary = next(
-                    (
-                        item
-                        for item in files
-                        if item.get("primary")
-                    ),
-                    files[0] if files else None,
-                )
-                if not primary:
-                    continue
-                items.append(
-                    {
-                        "version_id": version.get("id", ""),
-                        "version_name": (
-                            version.get("version_number")
-                            or version.get("name")
-                            or ""
-                        ),
-                        "game_versions": version.get("game_versions") or [],
-                        "loaders": version.get("loaders") or [],
-                        "file_name": primary.get("filename") or "",
-                        "date": version.get("date_published") or "",
-                    }
-                )
-        elif source == "curseforge":
-            data = _fetch_json_urls(
-                (
-                    f"{MCIM_BASE}/curseforge/v1/mods/"
-                    f"{urllib.parse.quote(str(project_id))}"
-                    "/files?pageSize=50",
-                ),
-                timeout=10,
-                attempts=1,
-            )
-            loader_names = {
-                "Forge": "forge",
-                "Fabric": "fabric",
-                "NeoForge": "neoforge",
-                "Quilt": "quilt",
-            }
-
-            for item in data.get("data", []):
-                game_versions = item.get("gameVersions") or []
-                items.append(
-                    {
-                        "version_id": str(item.get("id") or ""),
-                        "version_name": (
-                            item.get("displayName")
-                            or item.get("fileName")
-                            or ""
-                        ),
-                        "game_versions": [
-                            value
-                            for value in game_versions
-                            if re.match(r"^\d+\.\d+", value)
-                        ],
-                        "loaders": [
-                            loader_names[value]
-                            for value in game_versions
-                            if value in loader_names
-                        ],
-                        "file_name": item.get("fileName") or "",
-                        "date": item.get("fileDate") or "",
-                    }
-                )
-        else:
+        if source not in ("modrinth", "curseforge"):
             return {"ok": False, "message": "未知的下载源"}
+
+        cache_key = f"{source}:{project_id}"
+        items = None
+        cached = self._content_version_cache.get(cache_key)
+
+        if cached and time.time() - cached[0] < 86400:
+            items = cached[1]
+
+        if items is None:
+            disk_entry = (
+                self._load_content_version_disk_cache().get(cache_key)
+            )
+
+            if (
+                isinstance(disk_entry, dict)
+                and isinstance(disk_entry.get("items"), list)
+                and time.time()
+                - float(disk_entry.get("saved_at") or 0)
+                < 86400
+            ):
+                items = disk_entry["items"]
+                self._content_version_cache[cache_key] = (
+                    time.time(),
+                    items,
+                )
+
+        if items is None:
+            items = []
+
+            if source == "modrinth":
+                for version in self._modrinth_versions(project_id):
+                    files = version.get("files") or []
+                    primary = next(
+                        (
+                            item
+                            for item in files
+                            if item.get("primary")
+                        ),
+                        files[0] if files else None,
+                    )
+                    if not primary:
+                        continue
+                    items.append(
+                        {
+                            "version_id": version.get("id", ""),
+                            "version_name": (
+                                version.get("version_number")
+                                or version.get("name")
+                                or ""
+                            ),
+                            "game_versions": version.get(
+                                "game_versions"
+                            )
+                            or [],
+                            "loaders": version.get("loaders") or [],
+                            "file_name": primary.get("filename") or "",
+                            "date": version.get("date_published") or "",
+                        }
+                    )
+            else:
+                loader_names = {
+                    "Forge": "forge",
+                    "Fabric": "fabric",
+                    "NeoForge": "neoforge",
+                    "Quilt": "quilt",
+                }
+
+                for item in self._curseforge_files(project_id):
+                    game_versions = item.get("gameVersions") or []
+                    items.append(
+                        {
+                            "version_id": str(item.get("id") or ""),
+                            "version_name": (
+                                item.get("displayName")
+                                or item.get("fileName")
+                                or ""
+                            ),
+                            "game_versions": [
+                                value
+                                for value in game_versions
+                                if re.match(r"^\d+\.\d+", value)
+                            ],
+                            "loaders": [
+                                loader_names[value]
+                                for value in game_versions
+                                if value in loader_names
+                            ],
+                            "file_name": item.get("fileName") or "",
+                            "date": item.get("fileDate") or "",
+                        }
+                    )
+
+            self._content_version_cache[cache_key] = (
+                time.time(),
+                items,
+            )
+            disk = self._load_content_version_disk_cache()
+            disk[cache_key] = {
+                "saved_at": time.time(),
+                "items": items,
+            }
+            self._save_content_version_disk_cache()
 
         items.sort(
             key=lambda item: item.get("date") or "",
@@ -938,15 +1061,7 @@ class ContentMixin:
         loader,
         version_id="",
     ):
-        project = urllib.parse.quote(str(project_id))
-        versions = _fetch_json_urls(
-            (
-                f"{MCIM_BASE}/modrinth/v2/project/{project}/version",
-                f"https://api.modrinth.com/v2/project/{project}/version",
-            ),
-            timeout=10,
-            attempts=1,
-        )
+        versions = self._modrinth_versions(project_id)
         compatible = []
 
         for version in versions:
@@ -1008,12 +1123,6 @@ class ContentMixin:
         loader,
         version_id="",
     ):
-        url = (
-            f"{MCIM_BASE}/curseforge/v1/mods/"
-            f"{urllib.parse.quote(str(project_id))}/files"
-            "?pageSize=50"
-        )
-        data = _fetch_json_urls((url,), timeout=10, attempts=1)
         compatible = []
         loader_names = {
             "forge": "Forge",
@@ -1022,7 +1131,7 @@ class ContentMixin:
             "quilt": "Quilt",
         }
 
-        for item in data.get("data", []):
+        for item in self._curseforge_files(project_id):
             game_versions = item.get("gameVersions") or []
             if version_id:
                 if str(item.get("id")) != str(version_id):
