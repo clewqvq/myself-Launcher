@@ -2617,8 +2617,22 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
   font-size: 13px;
 }
 
+.settings-main {
+  max-height: calc(100dvh - 270px);
+  min-height: 0;
+}
+
+.settings-main > .settings-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.settings-actions {
+  flex: 0 0 auto;
+}
+
 .settings-personalization-panel {
-  max-height: calc(100dvh - 240px);
   overflow-y: auto;
 }
 
@@ -3141,6 +3155,7 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
   }
 
   .settings-main {
+    max-height: calc(100dvh - 220px);
     gap: 12px;
   }
 
