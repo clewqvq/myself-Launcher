@@ -2,6 +2,85 @@ from core import *  # noqa: F401,F403
 
 
 class SettingsMixin:
+    @staticmethod
+    def _setting_number(value, minimum, maximum, default, decimals=0):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            number = default
+
+        number = max(minimum, min(maximum, number))
+        return round(number, decimals) if decimals else int(round(number))
+
+    @staticmethod
+    def _setting_choice(value, allowed, default):
+        return value if value in allowed else default
+
+    def _normalize_visual_settings(self, values):
+        return {
+            "button_opacity": self._setting_number(
+                values.get("button_opacity"),
+                0.4,
+                1.0,
+                0.85,
+                2,
+            ),
+            "panel_opacity": self._setting_number(
+                values.get("panel_opacity"),
+                0.3,
+                0.95,
+                0.65,
+                2,
+            ),
+            "panel_blur": self._setting_number(
+                values.get("panel_blur"),
+                0,
+                30,
+                18,
+            ),
+            "shadow_strength": self._setting_choice(
+                values.get("shadow_strength"),
+                ("soft", "standard", "strong"),
+                "standard",
+            ),
+            "corner_radius": self._setting_choice(
+                values.get("corner_radius"),
+                ("small", "medium", "large"),
+                "medium",
+            ),
+            "accent_color": (
+                str(values.get("accent_color") or "").lower()
+                if re.fullmatch(
+                    r"#[0-9a-fA-F]{6}",
+                    str(values.get("accent_color") or ""),
+                )
+                else "#58a9f2"
+            ),
+            "motion_speed": self._setting_choice(
+                values.get("motion_speed"),
+                ("slow", "normal", "fast"),
+                "normal",
+            ),
+            "reduce_motion": bool(values.get("reduce_motion")),
+            "wallpaper_dim": self._setting_number(
+                values.get("wallpaper_dim"),
+                0,
+                80,
+                0,
+            ),
+            "wallpaper_blur": self._setting_number(
+                values.get("wallpaper_blur"),
+                0,
+                20,
+                0,
+            ),
+            "background_tone": self._setting_choice(
+                values.get("background_tone"),
+                ("cool", "neutral", "warm"),
+                "cool",
+            ),
+        }
+
     def _settings_defaults(self):
         return {
             "java_path": "",
@@ -11,6 +90,17 @@ class SettingsMixin:
             "auto_select_last_folder": True,
             "dark_mode": False,
             "wallpaper_path": "",
+            "button_opacity": 0.85,
+            "panel_opacity": 0.65,
+            "panel_blur": 18,
+            "shadow_strength": "standard",
+            "corner_radius": "medium",
+            "accent_color": "#58a9f2",
+            "motion_speed": "normal",
+            "reduce_motion": False,
+            "wallpaper_dim": 0,
+            "wallpaper_blur": 0,
+            "background_tone": "cool",
         }
 
     def _get_settings(self):
@@ -20,6 +110,7 @@ class SettingsMixin:
         if isinstance(saved, dict):
             defaults.update(saved)
 
+        defaults.update(self._normalize_visual_settings(defaults))
         defaults["memory_mb"] = max(
             512,
             min(16384, int(defaults.get("memory_mb") or 4096)),
@@ -89,6 +180,7 @@ class SettingsMixin:
                 settings.get("wallpaper_path") or ""
             ).strip(),
         }
+        saved.update(self._normalize_visual_settings(settings))
         data = self._read_config()
         data["settings"] = saved
         self._write_config(data)

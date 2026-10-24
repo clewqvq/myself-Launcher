@@ -1,5 +1,12 @@
 <!doctype html>
-<html lang="zh-CN">
+<html
+  lang="zh-CN"
+  data-wallpaper="false"
+  data-shadow="standard"
+  data-corner="medium"
+  data-motion="normal"
+  data-tone="cool"
+>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -552,31 +559,262 @@
                 class="settings-panel glass-surface settings-personalization-panel"
                 hidden
               >
-                <label class="settings-toggle-row">
-                  <span>深色模式</span>
-                  <input
-                    class="settings-dark-mode"
-                    type="checkbox"
-                  >
-                </label>
+                <div class="settings-group">
+                  <span class="settings-group-title">外观</span>
 
-                <div class="settings-row">
-                  <span class="settings-label">壁纸</span>
-                  <div
-                    class="settings-wallpaper-preview"
-                    aria-hidden="true"
-                  ></div>
-                  <div class="settings-field">
+                  <label class="settings-toggle-row">
+                    <span>深色模式</span>
                     <input
-                      class="settings-wallpaper-path"
-                      type="text"
-                      placeholder="无"
-                      readonly
+                      class="settings-dark-mode"
+                      type="checkbox"
                     >
-                    <button
-                      class="settings-wallpaper-button"
-                      type="button"
-                    >选择壁纸</button>
+                  </label>
+
+                  <div class="settings-row">
+                    <span class="settings-label">背景色调</span>
+                    <div
+                      class="settings-segmented"
+                      data-setting="background-tone"
+                    >
+                      <button
+                        class="is-active"
+                        type="button"
+                        data-setting-value="cool"
+                      >冷白</button>
+                      <button
+                        type="button"
+                        data-setting-value="neutral"
+                      >中性</button>
+                      <button
+                        type="button"
+                        data-setting-value="warm"
+                      >暖白</button>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">强调色</span>
+                    <div
+                      class="settings-swatches"
+                      data-setting="accent-color"
+                    >
+                      <button
+                        class="settings-swatch is-active"
+                        type="button"
+                        data-setting-value="#58a9f2"
+                        style="--swatch: #58a9f2"
+                        aria-label="蓝色"
+                      ></button>
+                      <button
+                        class="settings-swatch"
+                        type="button"
+                        data-setting-value="#5ac8a8"
+                        style="--swatch: #5ac8a8"
+                        aria-label="绿色"
+                      ></button>
+                      <button
+                        class="settings-swatch"
+                        type="button"
+                        data-setting-value="#8b7cf6"
+                        style="--swatch: #8b7cf6"
+                        aria-label="紫色"
+                      ></button>
+                      <button
+                        class="settings-swatch"
+                        type="button"
+                        data-setting-value="#f0a44a"
+                        style="--swatch: #f0a44a"
+                        aria-label="橙色"
+                      ></button>
+                      <button
+                        class="settings-swatch"
+                        type="button"
+                        data-setting-value="#ef7fa8"
+                        style="--swatch: #ef7fa8"
+                        aria-label="粉色"
+                      ></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <span class="settings-group-title">材质</span>
+
+                  <div class="settings-row">
+                    <span class="settings-label">按钮透明度</span>
+                    <div class="settings-range-row">
+                      <input
+                        class="settings-range settings-button-opacity"
+                        type="range"
+                        min="40"
+                        max="100"
+                        step="1"
+                        value="85"
+                      >
+                      <span class="settings-range-value">85%</span>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">面板透明度</span>
+                    <div class="settings-range-row">
+                      <input
+                        class="settings-range settings-panel-opacity"
+                        type="range"
+                        min="30"
+                        max="95"
+                        step="1"
+                        value="65"
+                      >
+                      <span class="settings-range-value">65%</span>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">面板模糊</span>
+                    <div class="settings-range-row">
+                      <input
+                        class="settings-range settings-panel-blur"
+                        type="range"
+                        min="0"
+                        max="30"
+                        step="1"
+                        value="18"
+                      >
+                      <span class="settings-range-value">18px</span>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">阴影强度</span>
+                    <div
+                      class="settings-segmented"
+                      data-setting="shadow-strength"
+                    >
+                      <button
+                        type="button"
+                        data-setting-value="soft"
+                      >弱</button>
+                      <button
+                        class="is-active"
+                        type="button"
+                        data-setting-value="standard"
+                      >标准</button>
+                      <button
+                        type="button"
+                        data-setting-value="strong"
+                      >强</button>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">圆角</span>
+                    <div
+                      class="settings-segmented"
+                      data-setting="corner-radius"
+                    >
+                      <button
+                        type="button"
+                        data-setting-value="small"
+                      >小</button>
+                      <button
+                        class="is-active"
+                        type="button"
+                        data-setting-value="medium"
+                      >中</button>
+                      <button
+                        type="button"
+                        data-setting-value="large"
+                      >大</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-group">
+                  <span class="settings-group-title">动效</span>
+
+                  <div class="settings-row">
+                    <span class="settings-label">动画速度</span>
+                    <div
+                      class="settings-segmented"
+                      data-setting="motion-speed"
+                    >
+                      <button
+                        type="button"
+                        data-setting-value="slow"
+                      >慢</button>
+                      <button
+                        class="is-active"
+                        type="button"
+                        data-setting-value="normal"
+                      >标准</button>
+                      <button
+                        type="button"
+                        data-setting-value="fast"
+                      >快</button>
+                    </div>
+                  </div>
+
+                  <label class="settings-toggle-row">
+                    <span>减少动态效果</span>
+                    <input
+                      class="settings-reduce-motion"
+                      type="checkbox"
+                    >
+                  </label>
+                </div>
+
+                <div class="settings-group">
+                  <span class="settings-group-title">壁纸</span>
+
+                  <div class="settings-row">
+                    <span class="settings-label">壁纸</span>
+                    <div
+                      class="settings-wallpaper-preview"
+                      aria-hidden="true"
+                    ></div>
+                    <div class="settings-field">
+                      <input
+                        class="settings-wallpaper-path"
+                        type="text"
+                        placeholder="无"
+                        readonly
+                      >
+                      <button
+                        class="settings-wallpaper-button"
+                        type="button"
+                      >选择壁纸</button>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">壁纸遮罩</span>
+                    <div class="settings-range-row">
+                      <input
+                        class="settings-range settings-wallpaper-dim"
+                        type="range"
+                        min="0"
+                        max="80"
+                        step="1"
+                        value="0"
+                      >
+                      <span class="settings-range-value">0%</span>
+                    </div>
+                  </div>
+
+                  <div class="settings-row">
+                    <span class="settings-label">壁纸模糊</span>
+                    <div class="settings-range-row">
+                      <input
+                        class="settings-range settings-wallpaper-blur"
+                        type="range"
+                        min="0"
+                        max="20"
+                        step="1"
+                        value="0"
+                      >
+                      <span class="settings-range-value">0px</span>
+                    </div>
                   </div>
                 </div>
               </div>

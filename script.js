@@ -178,6 +178,30 @@ const settingsDefaultVersion = document.querySelector(
 const settingsMinimize = document.querySelector(".settings-minimize");
 const settingsAutoFolder = document.querySelector(".settings-auto-folder");
 const settingsDarkMode = document.querySelector(".settings-dark-mode");
+const settingsButtonOpacity = document.querySelector(
+  ".settings-button-opacity"
+);
+const settingsPanelOpacity = document.querySelector(
+  ".settings-panel-opacity"
+);
+const settingsPanelBlur = document.querySelector(
+  ".settings-panel-blur"
+);
+const settingsWallpaperDim = document.querySelector(
+  ".settings-wallpaper-dim"
+);
+const settingsWallpaperBlur = document.querySelector(
+  ".settings-wallpaper-blur"
+);
+const settingsReduceMotion = document.querySelector(
+  ".settings-reduce-motion"
+);
+const settingsSegments = document.querySelectorAll(
+  ".settings-segmented"
+);
+const settingsSwatches = document.querySelectorAll(
+  ".settings-swatch"
+);
 const settingsWallpaperPath = document.querySelector(
   ".settings-wallpaper-path"
 );
@@ -426,6 +450,166 @@ function closeCornerPanel() {
   cornerTile.setAttribute("aria-expanded", "false");
 }
 
+function hexToRgba(hex, alpha) {
+  const value = String(hex || "").replace("#", "");
+
+  if (!/^[0-9a-f]{6}$/i.test(value)) {
+    return `rgba(88, 169, 242, ${alpha})`;
+  }
+
+  const red = parseInt(value.slice(0, 2), 16);
+  const green = parseInt(value.slice(2, 4), 16);
+  const blue = parseInt(value.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+function activeSettingValue(name) {
+  return (
+    document.querySelector(
+      `.settings-segmented[data-setting="${name}"] .is-active`
+    )?.dataset.settingValue || ""
+  );
+}
+
+function updateRangeLabel(input, suffix) {
+  const row = input.closest(".settings-range-row");
+  const label = row?.querySelector(".settings-range-value");
+
+  if (label) {
+    label.textContent = `${input.value}${suffix}`;
+  }
+
+  const minimum = Number(input.min) || 0;
+  const maximum = Number(input.max) || 100;
+  const progress =
+    maximum > minimum
+      ? ((Number(input.value) - minimum) / (maximum - minimum)) * 100
+      : 0;
+  input.style.setProperty("--range-progress", `${progress}%`);
+}
+
+function collectVisualSettings() {
+  const accent =
+    document.querySelector(".settings-swatch.is-active")?.dataset
+      .settingValue || "#58a9f2";
+
+  return {
+    button_opacity:
+      (Number(settingsButtonOpacity.value) || 85) / 100,
+    panel_opacity:
+      (Number(settingsPanelOpacity.value) || 65) / 100,
+    panel_blur: Number(settingsPanelBlur.value) || 0,
+    shadow_strength:
+      activeSettingValue("shadow-strength") || "standard",
+    corner_radius:
+      activeSettingValue("corner-radius") || "medium",
+    accent_color: accent,
+    motion_speed:
+      activeSettingValue("motion-speed") || "normal",
+    reduce_motion: settingsReduceMotion.checked,
+    wallpaper_dim: Number(settingsWallpaperDim.value) || 0,
+    wallpaper_blur: Number(settingsWallpaperBlur.value) || 0,
+    background_tone:
+      activeSettingValue("background-tone") || "cool",
+  };
+}
+
+function applyVisualSettings(settings = {}) {
+  const root = document.documentElement;
+  const visual = {
+    ...collectVisualSettings(),
+    ...settings,
+  };
+  const accent = visual.accent_color || "#58a9f2";
+
+  root.style.setProperty(
+    "--btn-alpha",
+    String(visual.button_opacity ?? 0.85)
+  );
+  root.style.setProperty(
+    "--panel-alpha",
+    String(visual.panel_opacity ?? 0.65)
+  );
+  root.style.setProperty(
+    "--panel-blur",
+    `${Number(visual.panel_blur ?? 18)}px`
+  );
+  root.style.setProperty(
+    "--wallpaper-dim",
+    String(Number(visual.wallpaper_dim ?? 0) / 100)
+  );
+  root.style.setProperty(
+    "--wallpaper-blur",
+    `${Number(visual.wallpaper_blur ?? 0)}px`
+  );
+  root.style.setProperty("--accent", accent);
+  root.style.setProperty(
+    "--accent-soft",
+    hexToRgba(accent, 0.16)
+  );
+  root.style.setProperty(
+    "--glass-bg-blue",
+    hexToRgba(accent, 0.16)
+  );
+  root.dataset.shadow = visual.shadow_strength || "standard";
+  root.dataset.corner = visual.corner_radius || "medium";
+  root.dataset.motion = visual.motion_speed || "normal";
+  root.dataset.reduceMotion = visual.reduce_motion
+    ? "true"
+    : "false";
+  root.dataset.tone = visual.background_tone || "cool";
+}
+
+function syncVisualControls(settings) {
+  settingsButtonOpacity.value = String(
+    Math.round(Number(settings.button_opacity ?? 0.85) * 100)
+  );
+  settingsPanelOpacity.value = String(
+    Math.round(Number(settings.panel_opacity ?? 0.65) * 100)
+  );
+  settingsPanelBlur.value = String(
+    Number(settings.panel_blur ?? 18)
+  );
+  settingsWallpaperDim.value = String(
+    Number(settings.wallpaper_dim ?? 0)
+  );
+  settingsWallpaperBlur.value = String(
+    Number(settings.wallpaper_blur ?? 0)
+  );
+  settingsReduceMotion.checked = Boolean(settings.reduce_motion);
+
+  const segmentValues = {
+    "background-tone": settings.background_tone || "cool",
+    "shadow-strength": settings.shadow_strength || "standard",
+    "corner-radius": settings.corner_radius || "medium",
+    "motion-speed": settings.motion_speed || "normal",
+  };
+
+  settingsSegments.forEach((container) => {
+    const value = segmentValues[container.dataset.setting];
+    container.querySelectorAll("button").forEach((button) => {
+      button.classList.toggle(
+        "is-active",
+        button.dataset.settingValue === value
+      );
+    });
+  });
+
+  settingsSwatches.forEach((button) => {
+    button.classList.toggle(
+      "is-active",
+      button.dataset.settingValue ===
+        (settings.accent_color || "#58a9f2")
+    );
+  });
+
+  updateRangeLabel(settingsButtonOpacity, "%");
+  updateRangeLabel(settingsPanelOpacity, "%");
+  updateRangeLabel(settingsPanelBlur, "px");
+  updateRangeLabel(settingsWallpaperDim, "%");
+  updateRangeLabel(settingsWallpaperBlur, "px");
+}
+
 function applySettings(settings) {
   if (!settings) {
     return;
@@ -434,6 +618,8 @@ function applySettings(settings) {
   document.documentElement.dataset.theme = settings.dark_mode
     ? "dark"
     : "light";
+  syncVisualControls(settings);
+  applyVisualSettings(settings);
   settingsJavaPath.value = settings.java_path || "";
   settingsMemory.value = settings.memory_mb || 4096;
   settingsDefaultVersion.value = settings.default_version || "";
@@ -458,6 +644,9 @@ function applySettings(settings) {
     settingsWallpaperPreview.style.backgroundImage = "";
     settingsWallpaperPath.value = "";
   }
+
+  document.documentElement.dataset.wallpaper =
+    selectedWallpaperUri ? "true" : "false";
 }
 
 async function loadSettings() {
@@ -549,6 +738,7 @@ async function saveSettings() {
     dark_mode: settingsDarkMode.checked,
     wallpaper_path: selectedWallpaperPath,
     wallpaper_uri: selectedWallpaperUri,
+    ...collectVisualSettings(),
   };
 
   if (window.pywebview?.api?.save_settings) {
@@ -613,6 +803,7 @@ async function handleChangeWallpaper() {
         `url("${selectedWallpaperUri}")`;
       settingsWallpaperPath.value =
         result.wallpaper_name || "已设置壁纸";
+      document.documentElement.dataset.wallpaper = "true";
       settingsStatus.textContent = "保存后生效";
     } else {
       settingsStatus.textContent = result.message || "未选择图片";
@@ -2651,6 +2842,44 @@ settingsDarkMode.addEventListener("change", () => {
   } else {
     launcher.style.backgroundImage = "";
   }
+  applyVisualSettings(collectVisualSettings());
+});
+
+[
+  [settingsButtonOpacity, "%"],
+  [settingsPanelOpacity, "%"],
+  [settingsPanelBlur, "px"],
+  [settingsWallpaperDim, "%"],
+  [settingsWallpaperBlur, "px"],
+].forEach(([input, suffix]) => {
+  input.addEventListener("input", () => {
+    updateRangeLabel(input, suffix);
+    applyVisualSettings(collectVisualSettings());
+  });
+});
+
+settingsSegments.forEach((container) => {
+  container.querySelectorAll("button").forEach((button) => {
+    button.addEventListener("click", () => {
+      container.querySelectorAll("button").forEach((item) => {
+        item.classList.toggle("is-active", item === button);
+      });
+      applyVisualSettings(collectVisualSettings());
+    });
+  });
+});
+
+settingsSwatches.forEach((button) => {
+  button.addEventListener("click", () => {
+    settingsSwatches.forEach((item) => {
+      item.classList.toggle("is-active", item === button);
+    });
+    applyVisualSettings(collectVisualSettings());
+  });
+});
+
+settingsReduceMotion.addEventListener("change", () => {
+  applyVisualSettings(collectVisualSettings());
 });
 
 document.addEventListener("click", (event) => {
