@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Release check
+        run: python release_check.py
+
+      - name: Import smoke test
+        run: python -c "import launcher"
+
+      - name: Public API check
+        shell: pwsh
+        run: |
+          $expected = @(
+            'browse_java',
+            'browse_wallpaper',
+            'cancel_download',
+            'choose_download_folder',
+            'delete_version_content',
+            'get_account_info',
+            'get_content_translations',
+            'get_content_versions',
+            'get_download_status',
+            'get_imported_folders',
+            'get_java_status',
+            'get_launch_log',
+            'get_launch_status',
+            'get_minecraft_versions',
+            'get_premium_login_status',
+            'get_settings',
+            'get_version_loaders',
+            'get_versions',
+            'import_folder',
+            'import_path',
+            'install_java',
+            'launch_game',
+            'list_version_content',
+            'load_version',
+            'logout_account',
+            'save_settings',
+            'save_version',
+            'search_content',
+            'select_folder',
+            'select_version',
+            'start_content_download',
+            'start_premium_login',
+            'start_version_download',
+            'stop_game',
+            'toggle_version_content'
+          ) | Sort-Object
+
+          $actual = python -c "import launcher; print('\n'.join(sorted(m for m in dir(launcher.Api) if not m.startswith('_'))))"
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "launcher import failed"
+            exit 1
+          }
+
+          $actual = @($actual) | Sort-Object
+          $diff = Compare-Object -ReferenceObject $expected -DifferenceObject $actual
+
+          if ($actual.Count -ne 35 -or $diff) {
+            $diff | Format-Table | Out-String | Write-Host
+            Write-Error "Public API changed: expected 35 methods, found $($actual.Count)"
+            exit 1
+          }
+
+          Write-Host "Public API check passed: $($actual.Count) methods"
