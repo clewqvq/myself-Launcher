@@ -41,9 +41,12 @@ jobs:
             'cancel_download',
             'choose_download_folder',
             'delete_version_content',
+            'export_crash_log',
             'get_account_info',
             'get_content_translations',
             'get_content_versions',
+            'get_crash_log',
+            'get_crash_log_index',
             'get_download_status',
             'get_imported_folders',
             'get_java_status',
@@ -83,9 +86,9 @@ jobs:
           $actual = @($actual) | Sort-Object
           $diff = Compare-Object -ReferenceObject $expected -DifferenceObject $actual
 
-          if ($actual.Count -ne 35 -or $diff) {
+          if ($actual.Count -ne 38 -or $diff) {
             $diff | Format-Table | Out-String | Write-Host
-            Write-Error "Public API changed: expected 35 methods, found $($actual.Count)"
+            Write-Error "Public API changed: expected 38 methods, found $($actual.Count)"
             exit 1
           }
 

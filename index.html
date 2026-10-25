@@ -134,6 +134,14 @@
               </svg>
             </button>
             <button
+              class="corner-item corner-crash-button"
+              type="button"
+              aria-label="崩溃日志"
+              title="崩溃日志"
+            >
+              <span class="corner-question" aria-hidden="true">?</span>
+            </button>
+            <button
               class="corner-item corner-placeholder"
               type="button"
               tabindex="-1"
@@ -461,6 +469,34 @@
             disabled
             hidden
           >确定</button>
+        </div>
+      </section>
+
+      <section class="crash-view" aria-label="崩溃日志">
+        <div class="crash-panel">
+          <div class="crash-header">
+            <button
+              class="crash-back"
+              type="button"
+              aria-label="返回"
+            >‹</button>
+            <strong class="crash-title">崩溃日志</strong>
+            <span class="crash-count"></span>
+          </div>
+          <div class="crash-layout">
+            <div class="crash-column crash-log-column">
+              <span class="crash-column-title">日志</span>
+              <div class="crash-log-list"></div>
+            </div>
+            <div class="crash-column crash-version-column">
+              <span class="crash-column-title">游戏版本名称</span>
+              <div class="crash-version-list"></div>
+            </div>
+            <div class="crash-column crash-date-column">
+              <span class="crash-column-title">日期</span>
+              <div class="crash-date-list"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -875,6 +911,33 @@
               class="manage-detail-close"
               type="button"
             >关闭</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="crash-log-dialog" hidden>
+        <div class="crash-log-card">
+          <div class="crash-log-head">
+            <div class="crash-log-heading">
+              <strong class="crash-log-name"></strong>
+              <span class="crash-log-meta"></span>
+            </div>
+            <div class="crash-log-actions">
+              <button
+                class="crash-log-export"
+                type="button"
+              >导出</button>
+              <button
+                class="crash-log-close"
+                type="button"
+                aria-label="关闭"
+              >×</button>
+            </div>
+          </div>
+          <pre class="crash-log-content"></pre>
+          <div class="crash-advice">
+            <span class="crash-advice-title">处理建议</span>
+            <div class="crash-advice-list"></div>
           </div>
         </div>
       </div>

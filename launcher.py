@@ -19,8 +19,18 @@ from download import DownloadMixin
 from content import ContentMixin
 from java import JavaMixin
 from launch import LaunchMixin
+from crash import CrashMixin
 
-class Api(SettingsMixin, AuthMixin, VersionsMixin, DownloadMixin, ContentMixin, JavaMixin, LaunchMixin):
+class Api(
+    SettingsMixin,
+    AuthMixin,
+    VersionsMixin,
+    DownloadMixin,
+    ContentMixin,
+    JavaMixin,
+    LaunchMixin,
+    CrashMixin,
+):
     def __init__(self, config_path=None):
         if config_path is None:
             base = Path(os.environ.get("APPDATA") or Path.home())
