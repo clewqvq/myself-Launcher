@@ -1,4 +1,28 @@
-from core import *  # noqa: F401,F403
+import json
+import os
+import re
+import shutil
+import threading
+import time
+import urllib.parse
+from concurrent.futures import (
+    FIRST_COMPLETED,
+    ThreadPoolExecutor,
+    as_completed,
+    wait,
+)
+from html import unescape
+from pathlib import Path
+
+from core import (
+    CURSEFORGE_GAME_ID,
+    DownloadCancelled,
+    MCIM_BASE,
+    MODRINTH_PROJECT_TYPE,
+    _fetch_json_urls,
+    _fetch_text_urls,
+    _send_to_recycle_bin,
+)
 
 
 class ContentMixin:

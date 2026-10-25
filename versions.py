@@ -1,4 +1,10 @@
-from core import *  # noqa: F401,F403
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+import webview
 
 
 class VersionsMixin:

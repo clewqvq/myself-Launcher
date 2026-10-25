@@ -1,4 +1,30 @@
-from core import *  # noqa: F401,F403
+import getpass
+import json
+import os
+import subprocess
+import threading
+import time
+import webbrowser
+from pathlib import Path
+
+from core import (
+    DEVICE_CODE_URL,
+    MICROSOFT_CLIENT_ID,
+    MICROSOFT_SCOPE,
+    MICROSOFT_TOKEN_URL,
+    MINECRAFT_ENTITLEMENTS_URL,
+    MINECRAFT_LOGIN_URL,
+    MINECRAFT_PROFILE_URL,
+    MicrosoftAuthError,
+    XBL_AUTH_URL,
+    XSTS_AUTH_URL,
+    _avatar_data_uri,
+    _download_file,
+    _get_json,
+    _hidden_process_kwargs,
+    _post_form,
+    _post_json,
+)
 
 
 class AuthMixin:

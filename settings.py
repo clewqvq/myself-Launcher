@@ -1,4 +1,10 @@
-from core import *  # noqa: F401,F403
+import re
+import shutil
+from pathlib import Path
+
+import webview
+
+from core import _image_data_uri
 
 
 class SettingsMixin:

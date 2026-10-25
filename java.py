@@ -1,4 +1,23 @@
-from core import *  # noqa: F401,F403
+import glob
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+try:
+    import winreg
+except ImportError:
+    winreg = None
+
+from core import (
+    JAVA_RUNTIME_MANIFEST_URL,
+    _fetch_json_urls,
+    _hidden_process_kwargs,
+)
 
 
 class JavaMixin:

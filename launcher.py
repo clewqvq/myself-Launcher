@@ -1,11 +1,17 @@
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 
 import webview
 
-from core import *
+from core import (
+    DownloadState,
+    LaunchState,
+    PremiumLoginState,
+    setup_logging,
+)
 from settings import SettingsMixin
 from auth import AuthMixin
 from versions import VersionsMixin
