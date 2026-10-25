@@ -644,7 +644,7 @@ body {
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 220px 170px;
+  grid-template-columns: 170px 220px minmax(0, 1fr);
   gap: 14px;
 }
 

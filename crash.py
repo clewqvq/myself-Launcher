@@ -76,7 +76,7 @@ class CrashMixin:
 
         dates = []
 
-        for date in sorted(grouped):
+        for date in sorted(grouped, reverse=True):
             versions = []
 
             for version_entries in grouped[date].values():
@@ -84,7 +84,8 @@ class CrashMixin:
                     key=lambda item: (
                         item["sort_time"],
                         item["name"].lower(),
-                    )
+                    ),
+                    reverse=True,
                 )
                 first = version_entries[0]
                 versions.append(
@@ -104,7 +105,8 @@ class CrashMixin:
                 )
 
             versions.sort(
-                key=lambda item: item["display_name"].casefold()
+                key=lambda item: item["display_name"].casefold(),
+                reverse=True,
             )
             dates.append({"date": date, "versions": versions})
 
