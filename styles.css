@@ -42,6 +42,21 @@
   --motion-base: 220ms;
   --motion-view: 420ms;
   --motion-slow: 600ms;
+  --control-height: 42px;
+  --spring-ease: linear(
+    0,
+    0.264 10%,
+    0.594 20%,
+    0.801 30%,
+    0.908 40%,
+    0.959 50%,
+    0.9826 60%,
+    0.9927 70%,
+    0.997 80%,
+    0.9988 90%,
+    1
+  );
+  --ease-out: var(--spring-ease);
   --wallpaper-dim: 0;
   --wallpaper-blur: 0px;
   --shadow-rest:
@@ -2862,7 +2877,7 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile) {
     border-color var(--motion-fast) ease,
     color var(--motion-fast) ease,
     box-shadow var(--motion-fast) ease,
-    transform var(--motion-fast) var(--ease-press);
+    transform var(--motion-fast) var(--spring-ease);
 }
 
 button:not(.play-button):not(.launch-ring-button):not(.corner-tile):hover {
@@ -3047,6 +3062,92 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
   color: var(--launcher-muted);
   font-size: 12px;
   text-align: right;
+}
+
+button:not(.play-button):not(.launch-ring-button):not(.corner-tile):not(
+    .settings-swatch
+  ),
+input:not([type="range"]) {
+  min-height: var(--control-height);
+}
+
+.crash-date-item,
+.crash-version-item,
+.crash-log-item,
+.folder-item,
+.version-sidebar-item,
+.settings-nav-item,
+.download-category-button {
+  min-height: var(--control-height);
+}
+
+.crash-header,
+.download-toolbar,
+.manage-header {
+  min-height: var(--control-height);
+}
+
+.crash-column,
+.settings-panel,
+.download-panel-stack,
+.manage-content,
+.folder-sidebar,
+.version-sidebar,
+.crash-log-content,
+.crash-advice {
+  overscroll-behavior: contain;
+}
+
+.spring-active {
+  transform: scale(var(--spring-scale, 1)) !important;
+  transition: none !important;
+  will-change: transform;
+}
+
+.spring-release {
+  transform: scale(1) !important;
+  transition:
+    transform var(--spring-release-duration, 260ms)
+    var(--spring-ease) !important;
+  will-change: transform;
+}
+
+.spring-bouncing {
+  will-change: transform;
+}
+
+button:not(.play-button):not(.launch-ring-button):not(.corner-tile):not(
+    .settings-swatch
+  ):not(.version-name):not(.version-hero),
+input:not([type="range"]):not([type="checkbox"]),
+.settings-panel,
+.settings-group,
+.settings-segmented,
+.settings-toggle-row,
+.settings-sidebar,
+.manage-panel,
+.manage-item,
+.manage-detail-card,
+.download-content,
+.download-result-item,
+.download-result-icon,
+.download-detail-option,
+.folder-sidebar,
+.folder-item,
+.version-sidebar,
+.version-sidebar-item,
+.corner-panel,
+.account-menu,
+.confirm-card,
+.crash-panel,
+.crash-column,
+.crash-date-item,
+.crash-version-item,
+.crash-log-item,
+.crash-log-card,
+.crash-log-content,
+.crash-advice-item {
+  corner-shape: squircle;
 }
 
 @keyframes glass-drift {
