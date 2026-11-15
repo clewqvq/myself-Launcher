@@ -255,6 +255,8 @@ let selectedWallpaperUri = "";
 let premiumLoginPending = false;
 let premiumPollTimer = null;
 let launchPollTimer = null;
+let launchPollInFlight = false;
+let lastLaunchPollState = "";
 let importedFolders = [];
 let selectedSourceFolder = "";
 let importedVersions = [];
@@ -3450,7 +3452,7 @@ async function updateLaunchLog(status) {
 
 async function pollLaunchStatus() {
   if (!window.pywebview?.api?.get_launch_status) {
-    return;
+    return null;
   }
 
   try {
@@ -3508,19 +3510,59 @@ async function pollLaunchStatus() {
       }
     }
 
-    await updateLaunchLog(status);
+    const wasActive = ["launching", "running", "stopping"].includes(
+      lastLaunchPollState
+    );
+    const isActive = ["launching", "running", "stopping"].includes(state);
+
+    if (isActive || (wasActive && state === "stopped")) {
+      await updateLaunchLog(status);
+    }
+
+    lastLaunchPollState = state;
+    return status;
   } catch {
     // Ignore transient polling failures.
+    return null;
+  }
+}
+
+async function runLaunchPoll() {
+  launchPollTimer = null;
+
+  if (
+    launchPollInFlight ||
+    !window.pywebview?.api?.get_launch_status
+  ) {
+    return;
+  }
+
+  launchPollInFlight = true;
+
+  try {
+    const status = await pollLaunchStatus();
+    const active = ["launching", "running", "stopping"].includes(
+      status?.state || ""
+    );
+    launchPollTimer = setTimeout(
+      runLaunchPoll,
+      active ? 250 : 1200
+    );
+  } finally {
+    launchPollInFlight = false;
   }
 }
 
 function startLaunchPolling() {
-  if (!window.pywebview?.api?.get_launch_status || launchPollTimer) {
+  if (
+    !window.pywebview?.api?.get_launch_status ||
+    launchPollTimer ||
+    launchPollInFlight
+  ) {
     return;
   }
 
-  launchPollTimer = setInterval(pollLaunchStatus, 600);
-  pollLaunchStatus();
+  launchPollTimer = setTimeout(runLaunchPoll, 0);
 }
 
 importButton.addEventListener("click", handleImport);
@@ -3577,24 +3619,31 @@ document.addEventListener("pointerdown", (event) => {
   }
 });
 
-document.addEventListener("pointermove", (event) => {
-  if (
-    !activeSpringButton ||
-    !activeSpringPointer ||
-    event.pointerId !== activeSpringPointer.id
-  ) {
-    return;
-  }
+document.addEventListener(
+  "pointermove",
+  (event) => {
+    if (
+      !activeSpringButton ||
+      !activeSpringPointer ||
+      event.pointerId !== activeSpringPointer.id
+    ) {
+      return;
+    }
 
-  const now = performance.now();
-  const elapsed = Math.max((now - activeSpringPointer.lastTime) / 1000, 0.001);
-  const deltaY = event.clientY - activeSpringPointer.lastY;
-  activeSpringPointer.velocityY =
-    0.65 * (deltaY / elapsed) +
-    0.35 * activeSpringPointer.velocityY;
-  activeSpringPointer.lastY = event.clientY;
-  activeSpringPointer.lastTime = now;
-});
+    const now = performance.now();
+    const elapsed = Math.max(
+      (now - activeSpringPointer.lastTime) / 1000,
+      0.001
+    );
+    const deltaY = event.clientY - activeSpringPointer.lastY;
+    activeSpringPointer.velocityY =
+      0.65 * (deltaY / elapsed) +
+      0.35 * activeSpringPointer.velocityY;
+    activeSpringPointer.lastY = event.clientY;
+    activeSpringPointer.lastTime = now;
+  },
+  { passive: true }
+);
 
 function releaseSpringButton(event) {
   if (
