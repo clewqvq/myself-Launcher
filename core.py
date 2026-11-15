@@ -1,33 +1,18 @@
 import base64
-import getpass
-import glob
 import hashlib
 import json
 import logging
 import os
-import platform
 import re
-import shlex
 import shutil
 import ssl
 import subprocess
-import sys
 import threading
 import time
-import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
-import webbrowser
-import zipfile
 from collections import deque
-from concurrent.futures import (
-    FIRST_COMPLETED,
-    ThreadPoolExecutor,
-    as_completed,
-    wait,
-)
-from html import unescape
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 
@@ -35,8 +20,6 @@ try:
     import winreg
 except ImportError:
     winreg = None
-
-import webview
 
 try:
     import certifi
