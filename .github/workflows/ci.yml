@@ -32,6 +32,9 @@ jobs:
       - name: Import smoke test
         run: python -c "import launcher"
 
+      - name: Frontend asset check
+        run: python check_frontend_assets.py
+
       - name: Public API check
         shell: pwsh
         run: |
