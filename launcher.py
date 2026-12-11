@@ -20,7 +20,11 @@ from content import ContentMixin
 from java import JavaMixin
 from launch import LaunchMixin
 from crash import CrashMixin
-from data_paths import migrate_legacy_data, resolve_data_dir
+from data_paths import (
+    ensure_data_dir,
+    migrate_legacy_data,
+    resolve_data_dir,
+)
 
 class Api(
     SettingsMixin,
@@ -34,9 +38,16 @@ class Api(
 ):
     def __init__(self, config_path=None):
         if config_path is None:
-            config_path = (
-                migrate_legacy_data(resolve_data_dir()) / "config.json"
-            )
+            data_dir = migrate_legacy_data(resolve_data_dir())
+            config_path = data_dir / "config.json"
+        else:
+            config_path = Path(config_path)
+            data_dir = config_path.parent
+
+        try:
+            ensure_data_dir(data_dir)
+        except Exception:
+            pass
 
         self.config_path = Path(config_path)
         try:
