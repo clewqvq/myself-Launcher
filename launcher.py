@@ -20,7 +20,7 @@ from content import ContentMixin
 from java import JavaMixin
 from launch import LaunchMixin
 from crash import CrashMixin
-from data_paths import resolve_config_path
+from data_paths import migrate_legacy_data, resolve_data_dir
 
 class Api(
     SettingsMixin,
@@ -34,7 +34,9 @@ class Api(
 ):
     def __init__(self, config_path=None):
         if config_path is None:
-            config_path = resolve_config_path()
+            config_path = (
+                migrate_legacy_data(resolve_data_dir()) / "config.json"
+            )
 
         self.config_path = Path(config_path)
         try:
@@ -44,6 +46,11 @@ class Api(
         self.auth_path = (
             self.config_path.parent / "accounts" / "auth.json"
         )
+        try:
+            if self.auth_path.exists():
+                self._secure_auth_file()
+        except Exception:
+            pass
         self.imported_info = None
         self.launch_state = LaunchState()
         self.download_state = DownloadState()
