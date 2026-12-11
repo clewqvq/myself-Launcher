@@ -24,6 +24,26 @@
 
 使用下方打包命令生成 `dist\MinecraftLauncher\MinecraftLauncher.exe` 后运行。
 
+## 数据位置与更新启动器
+
+本地数据默认保存在程序目录同级的 `MinecraftLauncher-Data` 文件夹：
+
+```text
+dist\
+├── MinecraftLauncher\      程序目录
+└── MinecraftLauncher-Data\ 本地数据目录
+```
+
+该目录包含设置与个性化、导入文件夹、正版账号与头像、壁纸、译名和内容搜索缓存、日志、自动装配的 Java 运行时、回收站暂存以及默认 Minecraft 游戏目录。
+
+更新启动器时，只替换 `MinecraftLauncher` 程序目录，保留同级的 `MinecraftLauncher-Data` 不动；删除旧程序目录不会删除启动器数据。
+
+可以通过环境变量 `MCL_DATA_DIR` 自定义数据目录，支持绝对路径或相对路径。
+
+首次从旧版本升级时，启动器会自动迁移 `%APPDATA%\MinecraftLauncher` 中的数据。迁移成功后旧目录会继续保留作为备份，确认新数据正常后可手动删除。
+
+本仓库只包含启动器代码与程序资源，不包含任何本地数据目录或账号数据。
+
 ## 打包
 
 ```powershell
