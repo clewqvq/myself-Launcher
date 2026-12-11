@@ -20,6 +20,7 @@ from content import ContentMixin
 from java import JavaMixin
 from launch import LaunchMixin
 from crash import CrashMixin
+from data_paths import resolve_config_path
 
 class Api(
     SettingsMixin,
@@ -33,8 +34,7 @@ class Api(
 ):
     def __init__(self, config_path=None):
         if config_path is None:
-            base = Path(os.environ.get("APPDATA") or Path.home())
-            config_path = base / "MinecraftLauncher" / "config.json"
+            config_path = resolve_config_path()
 
         self.config_path = Path(config_path)
         try:
