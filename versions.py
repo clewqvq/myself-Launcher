@@ -207,9 +207,26 @@ class VersionsMixin:
     def _discover_versions(self, selected):
         selected = Path(selected).resolve()
         cache_key = str(selected)
+        version_root = selected / "versions"
+        if selected.name == "versions":
+            version_root = selected
+        signature = []
+        for folder in (selected, version_root):
+            try:
+                signature.append(
+                    (str(folder), folder.stat().st_mtime_ns)
+                )
+            except Exception:
+                signature.append((str(folder), None))
+        signature = tuple(signature)
         cached = self._version_cache.get(cache_key)
 
-        if cached and time.time() - cached[0] < 1:
+        if (
+            cached
+            and time.time() - cached[0] < 30
+            and len(cached) > 2
+            and cached[2] == signature
+        ):
             return cached[1]
 
         candidates = []
@@ -232,16 +249,16 @@ class VersionsMixin:
 
         add_candidate(selected)
 
-        version_root = selected / "versions"
-        if selected.name == "versions":
-            version_root = selected
-
         if version_root.is_dir():
             for child in version_root.iterdir():
                 add_candidate(child)
 
         candidates.sort(key=lambda candidate: candidate[0].name.lower())
-        self._version_cache[cache_key] = (time.time(), candidates)
+        self._version_cache[cache_key] = (
+            time.time(),
+            candidates,
+            signature,
+        )
         return candidates
 
     def _discover_version_folder(self, selected, preferred_version=None):

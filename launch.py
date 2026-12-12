@@ -56,9 +56,13 @@ class LaunchMixin:
 
         return allowed
 
-    def _build_launch_command(self, info):
-        version_json = json.loads(
-            Path(info["version_json"]).read_text(encoding="utf-8")
+    def _build_launch_command(self, info, version_data=None):
+        version_json = (
+            version_data
+            if isinstance(version_data, dict)
+            else json.loads(
+                Path(info["version_json"]).read_text(encoding="utf-8")
+            )
         )
         libraries_root = Path(info["libraries_root"])
         classpath = [info["version_jar"]]
@@ -378,7 +382,9 @@ class LaunchMixin:
         try:
             self.launch_state.set_state("launching")
             self.launch_state.update(8, "正在解析版本配置")
-            json.loads(Path(info["version_json"]).read_text(encoding="utf-8"))
+            version_data = json.loads(
+                Path(info["version_json"]).read_text(encoding="utf-8")
+            )
 
             self.launch_state.update(20, "正在检查游戏文件")
             for key in (
@@ -392,7 +398,10 @@ class LaunchMixin:
                     raise RuntimeError(f"缺少必要文件：{info[key]}")
 
             self.launch_state.update(45, "正在构建启动参数")
-            args, cwd = self._build_launch_command(info)
+            args, cwd = self._build_launch_command(
+                info,
+                version_data=version_data,
+            )
 
             self.launch_state.update(75, "正在启动 Minecraft")
             log_path = self.config_path.parent / "logs" / "latest.log"

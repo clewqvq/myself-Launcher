@@ -69,6 +69,9 @@ class Api(
         self.download_state = DownloadState()
         self.premium_login_state = PremiumLoginState()
         self._config_cache = None
+        self._settings_cache = None
+        self._settings_cache_time = 0
+        self._settings_cache_lock = threading.Lock()
         self._avatar_uri_cache = {}
         self._wallpaper_uri_cache = {}
         self._account_payload_cache = None
