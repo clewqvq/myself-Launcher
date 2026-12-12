@@ -39,44 +39,9 @@ jobs:
         shell: pwsh
         run: |
           $expected = @(
-            'browse_java',
-            'browse_wallpaper',
-            'cancel_download',
-            'choose_download_folder',
-            'delete_version_content',
-            'export_crash_log',
-            'get_account_info',
-            'get_content_translations',
-            'get_content_versions',
-            'get_crash_log',
-            'get_crash_log_index',
-            'get_download_status',
-            'get_imported_folders',
-            'get_java_status',
-            'get_launch_log',
-            'get_launch_status',
-            'get_minecraft_versions',
-            'get_premium_login_status',
-            'get_settings',
-            'get_version_loaders',
-            'get_versions',
-            'import_folder',
-            'import_path',
-            'install_java',
-            'launch_game',
-            'list_version_content',
-            'load_version',
-            'logout_account',
-            'save_settings',
-            'save_version',
-            'search_content',
-            'select_folder',
-            'select_version',
-            'start_content_download',
-            'start_premium_login',
-            'start_version_download',
-            'stop_game',
-            'toggle_version_content'
+            Get-Content .github/api-methods.txt |
+              Where-Object { $_.Trim() } |
+              ForEach-Object { $_.Trim() }
           ) | Sort-Object
 
           $actual = python -c "import launcher; print('\n'.join(sorted(m for m in dir(launcher.Api) if not m.startswith('_'))))"
@@ -89,9 +54,9 @@ jobs:
           $actual = @($actual) | Sort-Object
           $diff = Compare-Object -ReferenceObject $expected -DifferenceObject $actual
 
-          if ($actual.Count -ne 38 -or $diff) {
+          if ($actual.Count -ne $expected.Count -or $diff) {
             $diff | Format-Table | Out-String | Write-Host
-            Write-Error "Public API changed: expected 38 methods, found $($actual.Count)"
+            Write-Error "Public API changed: expected $($expected.Count) methods, found $($actual.Count)"
             exit 1
           }
 
