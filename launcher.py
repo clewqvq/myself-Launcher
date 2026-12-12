@@ -20,6 +20,13 @@ from content import ContentMixin
 from java import JavaMixin
 from launch import LaunchMixin
 from crash import CrashMixin
+from preflight import PreflightMixin
+from modpack import ModpackMixin
+from data_paths import (
+    ensure_data_dir,
+    migrate_legacy_data,
+    resolve_data_dir,
+)
 
 class Api(
     SettingsMixin,
@@ -30,11 +37,21 @@ class Api(
     JavaMixin,
     LaunchMixin,
     CrashMixin,
+    PreflightMixin,
+    ModpackMixin,
 ):
     def __init__(self, config_path=None):
         if config_path is None:
-            base = Path(os.environ.get("APPDATA") or Path.home())
-            config_path = base / "MinecraftLauncher" / "config.json"
+            data_dir = migrate_legacy_data(resolve_data_dir())
+            config_path = data_dir / "config.json"
+        else:
+            config_path = Path(config_path)
+            data_dir = config_path.parent
+
+        try:
+            ensure_data_dir(data_dir)
+        except Exception:
+            pass
 
         self.config_path = Path(config_path)
         try:
@@ -44,11 +61,19 @@ class Api(
         self.auth_path = (
             self.config_path.parent / "accounts" / "auth.json"
         )
+        try:
+            if self.auth_path.exists():
+                self._secure_auth_file()
+        except Exception:
+            pass
         self.imported_info = None
         self.launch_state = LaunchState()
         self.download_state = DownloadState()
         self.premium_login_state = PremiumLoginState()
         self._config_cache = None
+        self._settings_cache = None
+        self._settings_cache_time = 0
+        self._settings_cache_lock = threading.Lock()
         self._avatar_uri_cache = {}
         self._wallpaper_uri_cache = {}
         self._account_payload_cache = None
@@ -73,9 +98,13 @@ class Api(
         self._curseforge_files_cache = {}
         self._loader_cache = {}
         self._java_version_cache = {}
+        self._java_version_cache_loaded = False
+        self._java_version_cache_lock = threading.Lock()
         self._java_choice_cache = {}
         self._java_candidates_cache = None
         self._java_candidates_cache_time = 0
+        self._preflight_snapshot = None
+        self._preflight_snapshot_lock = threading.Lock()
 
     def _read_config(self):
         if self._config_cache is not None:

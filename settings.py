@@ -1,5 +1,6 @@
 import re
 import shutil
+import time
 from pathlib import Path
 
 import webview
@@ -110,18 +111,32 @@ class SettingsMixin:
         }
 
     def _get_settings(self):
-        defaults = self._settings_defaults()
-        saved = self._read_config().get("settings")
+        now = time.time()
+        cached = self._settings_cache
 
-        if isinstance(saved, dict):
-            defaults.update(saved)
+        if cached and now - self._settings_cache_time < 3:
+            return dict(cached)
 
-        defaults.update(self._normalize_visual_settings(defaults))
-        defaults["memory_mb"] = max(
-            512,
-            min(16384, int(defaults.get("memory_mb") or 4096)),
-        )
-        return defaults
+        with self._settings_cache_lock:
+            now = time.time()
+            cached = self._settings_cache
+            if cached and now - self._settings_cache_time < 3:
+                return dict(cached)
+
+            defaults = self._settings_defaults()
+            saved = self._read_config().get("settings")
+
+            if isinstance(saved, dict):
+                defaults.update(saved)
+
+            defaults.update(self._normalize_visual_settings(defaults))
+            defaults["memory_mb"] = max(
+                512,
+                min(16384, int(defaults.get("memory_mb") or 4096)),
+            )
+            self._settings_cache = defaults
+            self._settings_cache_time = now
+            return dict(defaults)
 
     def _wallpaper_uri(self, wallpaper_path):
         path = Path(wallpaper_path)
@@ -190,6 +205,9 @@ class SettingsMixin:
         data = self._read_config()
         data["settings"] = saved
         self._write_config(data)
+        with self._settings_cache_lock:
+            self._settings_cache = None
+            self._settings_cache_time = 0
         self._wallpaper_uri_cache.clear()
         self._java_choice_cache.clear()
         self._java_candidates_cache = None

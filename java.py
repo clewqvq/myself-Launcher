@@ -5,7 +5,9 @@ import platform
 import re
 import shutil
 import subprocess
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 try:
@@ -21,9 +23,91 @@ from core import (
 
 
 class JavaMixin:
+    def _java_version_cache_path(self):
+        return (
+            self.config_path.parent
+            / "cache"
+            / "java_versions.json"
+        )
+
+    def _load_java_version_cache(self):
+        if self._java_version_cache_loaded:
+            return
+
+        with self._java_version_cache_lock:
+            if self._java_version_cache_loaded:
+                return
+            self._java_version_cache_loaded = True
+
+            try:
+                data = json.loads(
+                    self._java_version_cache_path().read_text(
+                        encoding="utf-8"
+                    )
+                )
+            except Exception:
+                return
+
+            entries = data.get("entries") if isinstance(data, dict) else None
+            if not isinstance(entries, dict):
+                return
+
+            for path, item in entries.items():
+                if not isinstance(path, str) or not isinstance(item, dict):
+                    continue
+
+                major = item.get("major")
+                checked_at = item.get("checked_at")
+                if (
+                    isinstance(major, bool)
+                    or not isinstance(major, int)
+                    or isinstance(checked_at, bool)
+                    or not isinstance(checked_at, (int, float))
+                ):
+                    continue
+
+                self._java_version_cache[path] = (
+                    float(checked_at),
+                    max(0, major),
+                )
+
+    def _save_java_version_cache(self):
+        try:
+            path = self._java_version_cache_path()
+            with self._java_version_cache_lock:
+                entries = {
+                    key: {
+                        "major": value[1],
+                        "checked_at": value[0],
+                    }
+                    for key, value in self._java_version_cache.items()
+                    if (
+                        isinstance(value, tuple)
+                        and len(value) >= 2
+                    )
+                }
+
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temp = path.with_name(
+                f"{path.name}.{threading.get_ident()}.tmp"
+            )
+            temp.write_text(
+                json.dumps(
+                    {"entries": entries},
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            os.replace(temp, path)
+        except Exception:
+            pass
+
     def _java_major_version(self, java_path):
+        self._load_java_version_cache()
         cache_key = str(java_path)
-        cached = self._java_version_cache.get(cache_key)
+        with self._java_version_cache_lock:
+            cached = self._java_version_cache.get(cache_key)
         if cached and time.time() - cached[0] < 300:
             return cached[1]
 
@@ -31,7 +115,7 @@ class JavaMixin:
             result = subprocess.run(
                 [str(java_path), "-version"],
                 capture_output=True,
-                timeout=8,
+                timeout=3,
                 **_hidden_process_kwargs(),
             )
             output = (
@@ -43,16 +127,19 @@ class JavaMixin:
             )
 
             if not match:
-                self._java_version_cache[cache_key] = (time.time(), 0)
+                with self._java_version_cache_lock:
+                    self._java_version_cache[cache_key] = (time.time(), 0)
                 return 0
 
             major = int(match.group(1))
             if major == 1 and match.group(2):
                 major = int(match.group(2))
-            self._java_version_cache[cache_key] = (time.time(), major)
+            with self._java_version_cache_lock:
+                self._java_version_cache[cache_key] = (time.time(), major)
             return major
         except Exception:
-            self._java_version_cache[cache_key] = (time.time(), 0)
+            with self._java_version_cache_lock:
+                self._java_version_cache[cache_key] = (time.time(), 0)
             return 0
 
     def _ensure_java_runtime(self, component, required_major):
@@ -332,11 +419,7 @@ class JavaMixin:
 
     def get_java_status(self, version_id=""):
         required = self._required_java(version_id)
-        records = []
-        for candidate in self._java_candidates():
-            major = self._java_major_version(candidate)
-            if major:
-                records.append((major, candidate))
+        records = self._java_probe_records()
 
         selected, state = self._select_java(records, required)
 
@@ -401,7 +484,8 @@ class JavaMixin:
             java = self._ensure_java_runtime("", required)
             self._java_candidates_cache = None
             self._java_choice_cache.clear()
-            self._java_version_cache.pop(str(java), None)
+            with self._java_version_cache_lock:
+                self._java_version_cache.pop(str(java), None)
             return {
                 **self.get_java_status(version_id),
                 "path": str(java),
@@ -426,12 +510,7 @@ class JavaMixin:
         ):
             return Path(cached)
 
-        records = []
-
-        for candidate in self._java_candidates():
-            major = self._java_major_version(candidate)
-            if major:
-                records.append((major, candidate))
+        records = self._java_probe_records()
 
         selected, state = self._select_java(records, required_major)
 
@@ -447,6 +526,46 @@ class JavaMixin:
         self._java_choice_cache[required_major] = str(chosen)
         self._java_choice_cache[f"{required_major}:time"] = time.time()
         return chosen
+
+    def _java_probe_records(self):
+        candidates = list(self._java_candidates())
+        self._load_java_version_cache()
+        majors = [None] * len(candidates)
+        now = time.time()
+        with self._java_version_cache_lock:
+            for index, candidate in enumerate(candidates):
+                cached = self._java_version_cache.get(str(candidate))
+                if cached and now - cached[0] < 300:
+                    majors[index] = cached[1]
+
+        pending = [
+            (index, candidate)
+            for index, candidate in enumerate(candidates)
+            if majors[index] is None
+        ]
+
+        if pending:
+            with ThreadPoolExecutor(
+                max_workers=min(6, len(pending)),
+            ) as executor:
+                futures = [
+                    executor.submit(self._java_major_version, candidate)
+                    for _, candidate in pending
+                ]
+
+                for (index, _), future in zip(pending, futures):
+                    try:
+                        majors[index] = future.result()
+                    except Exception:
+                        majors[index] = 0
+
+            self._save_java_version_cache()
+
+        return [
+            (major, candidate)
+            for major, candidate in zip(majors, candidates)
+            if major
+        ]
 
     @staticmethod
     def _performance_jvm_args(memory_mb):

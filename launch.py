@@ -56,9 +56,79 @@ class LaunchMixin:
 
         return allowed
 
-    def _build_launch_command(self, info):
-        version_json = json.loads(
-            Path(info["version_json"]).read_text(encoding="utf-8")
+    def _preflight_snapshot_for(self, info):
+        with self._preflight_snapshot_lock:
+            snapshot = self._preflight_snapshot
+
+        if (
+            not isinstance(snapshot, dict)
+            or snapshot.get("expires_at", 0) <= time.time()
+        ):
+            return None
+
+        snapshot_info = snapshot.get("info")
+        if not isinstance(snapshot_info, dict):
+            return None
+
+        for key in (
+            "version_id",
+            "version_json",
+            "version_jar",
+            "game_root",
+            "version_folder",
+        ):
+            current = str(info.get(key) or "")
+            saved = str(snapshot_info.get(key) or "")
+            if key in ("version_json", "version_jar", "game_root", "version_folder"):
+                try:
+                    current = os.path.normcase(os.path.abspath(current))
+                    saved = os.path.normcase(os.path.abspath(saved))
+                except Exception:
+                    pass
+            if current != saved:
+                return None
+
+        return snapshot
+
+    def _find_snapshot_java(self, snapshot, required_java):
+        status = snapshot.get("java_status")
+        if not isinstance(status, dict):
+            return None
+        if int(status.get("required") or 0) != required_java:
+            return None
+
+        path_text = str(status.get("path") or "")
+        if not path_text:
+            return None
+
+        path = Path(path_text)
+        if not path.is_file():
+            return None
+
+        try:
+            major = self._java_major_version(path)
+        except Exception:
+            return None
+
+        if not major or major != int(status.get("major") or 0):
+            return None
+
+        return path
+
+    def _build_launch_command(self, info, version_data=None):
+        snapshot = self._preflight_snapshot_for(info)
+        version_json = (
+            version_data
+            if isinstance(version_data, dict)
+            else snapshot.get("version_data")
+            if (
+                isinstance(snapshot, dict)
+                and isinstance(snapshot.get("version_data"), dict)
+                and snapshot["version_data"]
+            )
+            else json.loads(
+                Path(info["version_json"]).read_text(encoding="utf-8")
+            )
         )
         libraries_root = Path(info["libraries_root"])
         classpath = [info["version_jar"]]
@@ -106,7 +176,13 @@ class LaunchMixin:
             )
             or 0
         )
-        java = self._find_java(required_java)
+        java = (
+            self._find_snapshot_java(snapshot, required_java)
+            if snapshot
+            else None
+        )
+        if not java:
+            java = self._find_java(required_java)
         if not java:
             raise RuntimeError("未找到可用的 Java")
 
@@ -378,7 +454,18 @@ class LaunchMixin:
         try:
             self.launch_state.set_state("launching")
             self.launch_state.update(8, "正在解析版本配置")
-            json.loads(Path(info["version_json"]).read_text(encoding="utf-8"))
+            snapshot = self._preflight_snapshot_for(info)
+            version_data = (
+                snapshot.get("version_data")
+                if (
+                    isinstance(snapshot, dict)
+                    and isinstance(snapshot.get("version_data"), dict)
+                    and snapshot["version_data"]
+                )
+                else json.loads(
+                    Path(info["version_json"]).read_text(encoding="utf-8")
+                )
+            )
 
             self.launch_state.update(20, "正在检查游戏文件")
             for key in (
@@ -392,7 +479,10 @@ class LaunchMixin:
                     raise RuntimeError(f"缺少必要文件：{info[key]}")
 
             self.launch_state.update(45, "正在构建启动参数")
-            args, cwd = self._build_launch_command(info)
+            args, cwd = self._build_launch_command(
+                info,
+                version_data=version_data,
+            )
 
             self.launch_state.update(75, "正在启动 Minecraft")
             log_path = self.config_path.parent / "logs" / "latest.log"
