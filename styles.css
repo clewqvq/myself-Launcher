@@ -13,7 +13,7 @@
   --glass-border: rgba(20 22 26 / 0.1);
   --glass-highlight: rgba(255 255 255 / 0.86);
   --glass-shadow: 0 10px 30px rgb(20 22 26 / 0.09);
-  --glass-overlay: rgb(var(--surface-rgb) / 0.38);
+  --glass-overlay: rgb(var(--surface-rgb) / var(--panel-alpha));
   --glass-log-surface: rgb(var(--surface-rgb) / 0.3);
   --glass-inset:
     inset 0 1px 0 var(--glass-highlight),
@@ -116,7 +116,7 @@
   --glass-border: rgba(255 255 255 / 0.14);
   --glass-highlight: rgba(255 255 255 / 0.12);
   --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.38);
-  --glass-overlay: rgb(var(--surface-rgb) / 0.5);
+  --glass-overlay: rgb(var(--surface-rgb) / var(--panel-alpha));
   --glass-log-surface: rgb(var(--surface-rgb) / 0.46);
   --glass-inset:
     inset 0 1px 0 var(--glass-highlight),
@@ -4118,5 +4118,153 @@ input:not([type="range"]):not([type="checkbox"]),
 @media (prefers-reduced-motion: reduce) {
   .launch-log-close {
     transition: none;
+  }
+}
+
+.glass-surface,
+.download-category-sidebar,
+.download-content,
+.settings-sidebar,
+.settings-panel,
+.folder-sidebar,
+.version-sidebar,
+.manage-panel,
+.corner-panel,
+.account-menu,
+.launch-log-panel,
+.launch-status,
+.manage-menu,
+.confirm-card,
+.manage-detail-card,
+.crash-log-card,
+.preflight-panel {
+  border-color: var(--liquid-rim);
+  background: var(--liquid-bg), var(--glass-overlay);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  backdrop-filter: var(--glass-backdrop);
+  box-shadow: var(--glass-inset), var(--liquid-shadow);
+  transition:
+    background-color var(--motion-base) ease,
+    border-color var(--motion-base) ease,
+    box-shadow var(--motion-base) ease,
+    transform var(--motion-base) var(--ease-out);
+}
+
+.confirm-card,
+.manage-detail-card,
+.crash-log-card,
+.preflight-panel {
+  border-radius: var(--radius-panel);
+}
+
+.account-menu,
+.manage-menu {
+  border-radius: var(--radius-control);
+}
+
+.confirm-dialog,
+.manage-detail-dialog,
+.crash-log-dialog,
+.preflight-overlay {
+  background: var(--overlay-scrim);
+  -webkit-backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+  backdrop-filter: blur(var(--panel-blur)) saturate(1.2);
+}
+
+.crash-log-content {
+  border-color: var(--liquid-rim);
+  border-radius: var(--radius-control);
+  background: var(--glass-log-surface);
+  box-shadow: var(--glass-inset);
+  color: var(--launcher-ink);
+}
+
+.crash-log-close,
+.launch-log-close {
+  width: var(--close-size);
+  min-width: var(--close-size);
+  height: var(--close-size);
+  min-height: var(--close-size);
+  padding: 0;
+  border-color: var(--liquid-rim);
+  border-radius: var(--radius-control);
+  background: var(--glass-bg-strong);
+  color: var(--launcher-ink);
+  box-shadow: var(--glass-inset), var(--shadow-rest);
+  opacity: 0.88;
+  pointer-events: auto;
+  transform: scale(1);
+  transition:
+    opacity var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
+}
+
+.crash-log-close:hover,
+.launch-log-close:hover {
+  background: var(--glass-bg-blue);
+  color: var(--accent);
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+.confirm-actions button,
+.manage-detail-actions button,
+.preflight-actions button,
+.crash-log-export {
+  min-height: var(--control-height);
+  border-radius: var(--radius-control);
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.launch-status.is-error {
+  color: var(--error-color);
+}
+
+@media (hover: none) {
+  .crash-log-close,
+  .launch-log-close {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .crash-log-close,
+  .launch-log-close {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface,
+  .download-category-sidebar,
+  .download-content,
+  .settings-sidebar,
+  .settings-panel,
+  .folder-sidebar,
+  .version-sidebar,
+  .manage-panel,
+  .corner-panel,
+  .account-menu,
+  .launch-log-panel,
+  .launch-status,
+  .manage-menu,
+  .confirm-card,
+  .manage-detail-card,
+  .crash-log-card,
+  .preflight-panel {
+    background: var(--reduced-transparency-bg);
+    box-shadow: var(--glass-inset), var(--shadow-panel);
   }
 }
