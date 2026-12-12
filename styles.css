@@ -7,10 +7,17 @@
   --launcher-button-size: 96px;
   --accent: #58a9f2;
   --accent-soft: rgba(88 169 242 / 0.16);
+  --accent-border: rgb(88 169 242 / 0.42);
+  --accent-border-strong: rgb(88 169 242 / 0.6);
+  --accent-hover: #459be8;
+  --danger-color: #d15d57;
+  --danger-soft: rgb(209 93 87 / 0.16);
   --glass-bg: rgba(255 255 255 / 0.58);
   --glass-bg-strong: rgba(255 255 255 / 0.82);
   --glass-bg-blue: rgba(232 243 255 / 0.78);
   --glass-border: rgba(20 22 26 / 0.1);
+  --glass-border-soft: rgb(255 255 255 / 0.34);
+  --glass-border-control: rgb(255 255 255 / 0.5);
   --glass-highlight: rgba(255 255 255 / 0.86);
   --glass-shadow: 0 10px 30px rgb(20 22 26 / 0.09);
   --glass-overlay: rgb(var(--surface-rgb) / var(--panel-alpha));
@@ -110,10 +117,17 @@
 [data-theme="dark"] {
   --launcher-ink: #eef3f8;
   --launcher-muted: #9aa7b5;
+  --accent-border: rgb(88 169 242 / 0.52);
+  --accent-border-strong: rgb(88 169 242 / 0.72);
+  --accent-hover: #58a9f2;
+  --danger-color: #ff8b85;
+  --danger-soft: rgb(255 139 133 / 0.16);
   --glass-bg: rgba(24 30 38 / 0.72);
   --glass-bg-strong: rgba(35 42 52 / 0.9);
   --glass-bg-blue: rgba(37 84 135 / 0.38);
   --glass-border: rgba(255 255 255 / 0.14);
+  --glass-border-soft: rgb(255 255 255 / 0.14);
+  --glass-border-control: rgb(255 255 255 / 0.1);
   --glass-highlight: rgba(255 255 255 / 0.12);
   --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.38);
   --glass-overlay: rgb(var(--surface-rgb) / var(--panel-alpha));
@@ -355,8 +369,8 @@ body {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 420ms ease,
-    transform 420ms var(--ease-out);
+    opacity var(--motion-view) ease,
+    transform var(--motion-view) var(--ease-out);
   backface-visibility: hidden;
   will-change: opacity, transform;
 }
@@ -374,8 +388,8 @@ body {
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 420ms ease,
-    transform 420ms var(--ease-out);
+    opacity var(--motion-view) ease,
+    transform var(--motion-view) var(--ease-out);
   backface-visibility: hidden;
   will-change: opacity, transform;
 }
@@ -413,8 +427,8 @@ body {
   pointer-events: none;
   transform: translateX(20px);
   transition:
-    opacity 420ms ease,
-    transform 420ms var(--ease-out);
+    opacity var(--motion-view) ease,
+    transform var(--motion-view) var(--ease-out);
   backface-visibility: hidden;
   will-change: opacity, transform;
 }
@@ -532,7 +546,7 @@ body {
 }
 
 .manage-item.is-disabled {
-  opacity: 0.55;
+  opacity: var(--disabled-opacity);
 }
 
 .manage-item-copy {
@@ -969,8 +983,8 @@ body {
   pointer-events: none;
   transform: translateX(20px);
   transition:
-    opacity 420ms ease,
-    transform 420ms var(--ease-out);
+    opacity var(--motion-view) ease,
+    transform var(--motion-view) var(--ease-out);
   backface-visibility: hidden;
   will-change: opacity, transform;
 }
@@ -1018,7 +1032,7 @@ body {
 
 .download-category-button:hover,
 .download-category-button.is-active {
-  border-color: rgb(88 169 242 / 0.38);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   color: var(--accent);
 }
@@ -1147,7 +1161,7 @@ body {
   content: "+";
   color: var(--accent);
   font-size: 20px;
-  transition: transform 220ms ease;
+  transition: transform var(--motion-base) var(--ease-out);
 }
 
 .version-category-group[open] summary::after {
@@ -1165,7 +1179,7 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 8px;
   padding: 0 12px 12px;
-  animation: download-panel-in 260ms ease;
+  animation: download-panel-in var(--motion-base) var(--ease-out);
 }
 
 .download-version-button {
@@ -1177,7 +1191,7 @@ body {
   gap: 12px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: rgba(255 255 255 / 0.26);
+  background: var(--theme-item-bg);
   color: var(--launcher-ink);
   text-align: left;
 }
@@ -1400,7 +1414,7 @@ body {
 }
 
 .download-pagination button:disabled {
-  opacity: 0.4;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
 
@@ -1552,7 +1566,7 @@ body {
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-  transition: width 260ms ease;
+  transition: width var(--motion-base) var(--ease-out);
 }
 
 .download-progress-percent {
@@ -1585,12 +1599,12 @@ body {
 }
 
 .download-confirm-button:hover:not(:disabled) {
-  background: #459be8;
+  background: var(--accent-hover);
   color: var(--launcher-white);
 }
 
 .download-confirm-button:disabled {
-  opacity: 0.45;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
 
@@ -1627,16 +1641,16 @@ button {
   font-family: inherit;
   cursor: pointer;
   transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    color 180ms ease,
-    transform 180ms ease;
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
 }
 
 button:not(.play-button):hover {
   background: var(--glass-bg-strong);
-  border-color: rgb(88 169 242 / 0.42);
+  border-color: var(--accent-border);
   color: var(--accent);
   box-shadow:
     inset 0 1px 0 rgba(255 255 255 / 0.94),
@@ -1684,8 +1698,8 @@ button:focus-visible {
   pointer-events: none;
   transform: translateY(18px);
   transition:
-    opacity 420ms ease,
-    transform 420ms var(--ease-out);
+    opacity var(--motion-view) ease,
+    transform var(--motion-view) var(--ease-out);
   backface-visibility: hidden;
   will-change: opacity, transform;
 }
@@ -1755,7 +1769,7 @@ button:focus-visible {
 
 .settings-nav-item:hover,
 .settings-nav-item.is-active {
-  border-color: rgb(88 169 242 / 0.38);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   color: var(--accent);
   box-shadow:
@@ -1927,8 +1941,8 @@ button:focus-visible {
   cursor: pointer;
   position: relative;
   transition:
-    background 180ms ease,
-    border-color 180ms ease;
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
 }
 
 .settings-toggle-row input::after {
@@ -1941,7 +1955,7 @@ button:focus-visible {
   border-radius: 50%;
   background: var(--launcher-white);
   box-shadow: 0 2px 8px rgb(20 22 26 / 0.22);
-  transition: transform 180ms var(--ease-out);
+  transition: transform var(--motion-fast) var(--ease-out);
 }
 
 .settings-toggle-row input:checked {
@@ -2010,11 +2024,11 @@ button:focus-visible {
   text-align: left;
   cursor: pointer;
   transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    box-shadow 180ms ease,
-    opacity 160ms ease,
-    transform 160ms ease;
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    opacity var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
 }
 
 .folder-name,
@@ -2028,7 +2042,7 @@ button:focus-visible {
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 180ms ease;
+  transition: color var(--motion-fast) ease;
 }
 
 .folder-item:hover .folder-name,
@@ -2042,7 +2056,7 @@ button:focus-visible {
 .folder-item.is-active,
 .version-sidebar-item:hover,
 .version-sidebar-item.is-active {
-  border-color: rgb(88 169 242 / 0.38);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   box-shadow:
     inset 0 1px 0 rgba(255 255 255 / 0.9),
@@ -2123,17 +2137,17 @@ button:focus-visible {
   transform: translateX(-8px);
   pointer-events: none;
   transition:
-    width 340ms var(--ease-out),
-    padding 260ms ease,
-    border-color 220ms ease,
-    opacity 220ms ease,
-    transform 340ms var(--ease-out);
+    width var(--motion-view) var(--ease-out),
+    padding var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) ease,
+    opacity var(--motion-base) ease,
+    transform var(--motion-view) var(--ease-out);
 }
 
 .rename-row.is-editing .rename-input {
   width: 220px;
   padding: 9px 14px;
-  border-color: rgb(88 169 242 / 0.6);
+  border-color: var(--accent-border-strong);
   background: var(--glass-bg-strong);
   box-shadow:
     inset 0 1px 0 rgba(255 255 255 / 0.9),
@@ -2249,8 +2263,8 @@ button:focus-visible {
   transform: translateY(-50%) scale(0.96);
   transform-origin: left center;
   transition:
-    opacity 180ms ease,
-    transform 180ms var(--ease-out);
+    opacity var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
 }
 
 .account-menu.is-open {
@@ -2276,9 +2290,9 @@ button:focus-visible {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease;
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
 }
 
 .logout-account-button {
@@ -2298,19 +2312,19 @@ button:focus-visible {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease;
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
 }
 
 .logout-account-button:hover:not(:disabled) {
-  border-color: rgb(88 169 242 / 0.4);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   color: var(--accent);
 }
 
 .logout-account-button:disabled {
-  opacity: 0.55;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
 
@@ -2319,13 +2333,13 @@ button:focus-visible {
 }
 
 .verify-premium-button:hover:not(:disabled) {
-  border-color: rgb(88 169 242 / 0.4);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   color: var(--accent);
 }
 
 .verify-premium-button:disabled {
-  opacity: 0.55;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
 
@@ -2362,9 +2376,9 @@ button:focus-visible {
   backdrop-filter: none;
   cursor: pointer;
   transition:
-    transform 140ms var(--ease-press),
-    box-shadow 220ms ease,
-    filter 220ms ease;
+    transform var(--motion-fast) var(--ease-press),
+    box-shadow var(--motion-base) ease,
+    filter var(--motion-base) ease;
   box-shadow:
     0 18px 44px rgb(20 22 26 / 0.18),
     0 0 0 1px rgb(20 22 26 / 0.14);
@@ -2387,11 +2401,11 @@ button:focus-visible {
   transform: rotate(90deg);
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 600ms var(--ease-out);
+  transition: transform var(--motion-slow) var(--ease-out);
 }
 
 .triangle-shape {
-  transition: opacity 600ms ease;
+  transition: opacity var(--motion-slow) ease;
 }
 
 .stop-icon {
@@ -2400,8 +2414,8 @@ button:focus-visible {
   transform-box: fill-box;
   transform-origin: center;
   transition:
-    opacity 600ms ease,
-    transform 600ms var(--ease-out);
+    opacity var(--motion-slow) ease,
+    transform var(--motion-slow) var(--ease-out);
 }
 
 .play-button.is-running .triangle-shape {
@@ -2509,8 +2523,8 @@ button:focus-visible {
   transform: translateY(18px) scale(0.96);
   transform-origin: bottom center;
   transition:
-    opacity 240ms ease,
-    transform 260ms var(--ease-out);
+    opacity var(--motion-base) ease,
+    transform var(--motion-base) var(--ease-out);
 }
 
 .corner-panel.is-open {
@@ -2535,13 +2549,13 @@ button:focus-visible {
 }
 
 .corner-settings-button:hover {
-  border-color: rgb(88 169 242 / 0.42);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   color: var(--accent);
 }
 
 .corner-download-button:hover {
-  border-color: rgb(88 169 242 / 0.42);
+  border-color: var(--accent-border);
   background: var(--glass-bg-blue);
   color: var(--accent);
 }
@@ -2612,7 +2626,7 @@ button:focus-visible {
   stroke-dashoffset: 150.796447;
   transform: rotate(-90deg);
   transform-origin: 36px 36px;
-  transition: stroke-dashoffset 420ms ease;
+  transition: stroke-dashoffset var(--motion-view) var(--ease-out);
 }
 
 .launch-status {
@@ -2636,7 +2650,7 @@ button:focus-visible {
   line-height: 1.4;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 420ms ease;
+  transition: opacity var(--motion-view) ease;
 }
 
 .launch-status.is-visible {
@@ -2716,7 +2730,7 @@ button:focus-visible {
 }
 
 button:not(.play-button):not(.launch-ring-button):not(.corner-tile) {
-  border-color: rgb(255 255 255 / 0.5);
+  border-color: var(--glass-border-control);
   background: var(--theme-item-bg);
   box-shadow:
     -4px -4px 10px rgb(255 255 255 / 0.78),
@@ -2741,7 +2755,7 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
 }
 
 [data-theme="dark"] button:not(.play-button):not(.launch-ring-button):not(.corner-tile) {
-  border-color: rgb(255 255 255 / 0.06);
+  border-color: var(--glass-border-control);
   box-shadow:
     -4px -4px 10px rgb(255 255 255 / 0.035),
     4px 5px 14px rgb(0 0 0 / 0.55),
@@ -2768,7 +2782,7 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
 .download-result-item,
 .settings-nav-item,
 .settings-toggle-row {
-  border-color: rgb(255 255 255 / 0.34);
+  border-color: var(--glass-border-soft);
   background: var(--liquid-bg), var(--theme-item-bg);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.6),
@@ -2785,7 +2799,7 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
 .download-result-item:hover,
 .settings-nav-item:hover,
 .settings-nav-item.is-active {
-  border-color: rgb(88 169 242 / 0.42);
+  border-color: var(--accent-border);
   background: var(--liquid-bg-hover), var(--glass-bg-blue);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.84),
@@ -2798,7 +2812,7 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
 .settings-memory,
 .download-search-input,
 .rename-input {
-  border-color: rgb(255 255 255 / 0.42);
+  border-color: var(--glass-border-control);
   background: var(--liquid-bg), var(--glass-bg-strong);
   box-shadow:
     inset 0 2px 5px rgb(24 36 52 / 0.08),
@@ -3125,7 +3139,7 @@ input:not([type="range"]) {
 .spring-release {
   transform: scale(1) !important;
   transition:
-    transform var(--spring-release-duration, 260ms)
+    transform var(--spring-release-duration, var(--motion-base))
     var(--spring-ease) !important;
   will-change: transform;
 }
@@ -3298,6 +3312,38 @@ input:not([type="range"]):not([type="checkbox"]),
   [data-theme="dark"] .launch-status,
   [data-theme="dark"] button:not(.play-button):not(.launch-ring-button):not(.corner-tile) {
     background: var(--reduced-transparency-bg);
+  }
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+button:disabled,
+input:disabled,
+.manage-item.is-disabled {
+  cursor: not-allowed;
+  opacity: var(--disabled-opacity);
+  box-shadow: var(--shadow-rest);
+  transform: none;
+}
+
+.corner-tile:focus-visible {
+  box-shadow:
+    var(--primary-shadow),
+    0 0 0 4px var(--accent-soft);
+}
+
+@media (hover: none) {
+  .corner-tile:focus,
+  .corner-tile:active {
+    box-shadow:
+      var(--primary-shadow),
+      0 0 0 4px var(--accent-soft);
   }
 }
 
@@ -3753,7 +3799,7 @@ input:not([type="range"]):not([type="checkbox"]),
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgb(12 18 24 / 0.3);
+  background: var(--overlay-scrim);
   -webkit-backdrop-filter: blur(10px) saturate(1.25);
   backdrop-filter: blur(10px) saturate(1.25);
   opacity: 0;
@@ -3973,8 +4019,8 @@ input:not([type="range"]):not([type="checkbox"]),
 }
 
 .preflight-confirm.is-danger {
-  border-color: #d15d57 !important;
-  background: color-mix(in srgb, #d15d57 16%, transparent) !important;
+  border-color: var(--danger-color) !important;
+  background: var(--danger-soft) !important;
   color: #c44945;
 }
 
