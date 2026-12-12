@@ -1,3 +1,33 @@
+const launchLogCloseButton = document.createElement("button");
+launchLogCloseButton.type = "button";
+launchLogCloseButton.className = "launch-log-close";
+launchLogCloseButton.textContent = "×";
+launchLogCloseButton.title = "关闭日志窗口";
+launchLogCloseButton.setAttribute("aria-label", "关闭日志窗口");
+launchLogPanel.appendChild(launchLogCloseButton);
+let launchLogDismissed = false;
+
+function launchLogHide() {
+  launchLogDismissed = true;
+  launchLogPanel.hidden = true;
+  launchStatus.classList.add("is-log-dismissed");
+  launchStatus.title = "显示游戏日志";
+}
+
+function launchLogShow() {
+  launchLogDismissed = false;
+  launchLogPanel.hidden = false;
+  launchStatus.classList.remove("is-log-dismissed");
+  launchStatus.removeAttribute("title");
+}
+
+launchLogCloseButton.addEventListener("click", launchLogHide);
+launchStatus.addEventListener("click", () => {
+  if (launchLogDismissed) {
+    launchLogShow();
+  }
+});
+
 versionChip.addEventListener("click", () => {
   animateVersionOpen();
 });
@@ -510,7 +540,7 @@ async function updateLaunchLog(status) {
     status.state === "running" ||
     status.state === "stopping";
 
-  if (shouldShow) {
+  if (shouldShow && !launchLogDismissed) {
     launchLogPanel.hidden = false;
   }
 
@@ -596,6 +626,12 @@ async function pollLaunchStatus() {
       lastLaunchPollState
     );
     const isActive = ["launching", "running", "stopping"].includes(state);
+
+    if (isActive && !wasActive) {
+      launchLogDismissed = false;
+      launchStatus.classList.remove("is-log-dismissed");
+      launchStatus.removeAttribute("title");
+    }
 
     if (isActive || (wasActive && state === "stopped")) {
       await updateLaunchLog(status);
