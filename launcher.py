@@ -96,6 +96,8 @@ class Api(
         self._curseforge_files_cache = {}
         self._loader_cache = {}
         self._java_version_cache = {}
+        self._java_version_cache_loaded = False
+        self._java_version_cache_lock = threading.Lock()
         self._java_choice_cache = {}
         self._java_candidates_cache = None
         self._java_candidates_cache_time = 0
