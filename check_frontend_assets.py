@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import re
-import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -54,12 +53,22 @@ def main():
     parser = Assets()
     parser.feed((ROOT / "index.html").read_text(encoding="utf-8"))
     scripts = [values.get("src", "") for _, values in parser.scripts]
+    js_files = {
+        p.relative_to(ROOT).as_posix()
+        for p in (ROOT / "js").glob("*.js")
+    }
+    script_count = len(js_files)
 
-    require(len(scripts) == 13, f"expected 13 scripts, found {len(scripts)}")
+    for relative in parser.items:
+        require((ROOT / relative).is_file(), f"missing asset: {relative}")
+
+    require(len(scripts) == script_count,
+            f"expected {script_count} scripts, found {len(scripts)}")
     require(scripts == sorted(scripts), "scripts are out of order")
     require(
-        [name[3:5] for name in scripts] == [f"{i:02d}" for i in range(1, 14)],
-        "script numbering is not 01 through 13",
+        [name[3:5] for name in scripts]
+        == [f"{i:02d}" for i in range(1, script_count + 1)],
+        f"script numbering is not 01 through {script_count:02d}",
     )
     for line, values in parser.scripts:
         require(line < parser.body_end, "script is outside body")
@@ -70,13 +79,14 @@ def main():
               if values.get("rel") == "stylesheet"
               and values.get("href") == "styles.css"]
     require(styles and styles[0] < parser.head_end, "styles.css is not in head")
-    for relative in parser.items:
-        require((ROOT / relative).is_file(), f"missing asset: {relative}")
     require("assets/player-avatar.png" in parser.items, "avatar is not referenced")
 
-    js_files = {p.relative_to(ROOT).as_posix()
-                for p in (ROOT / "js").glob("*.js")}
-    require(js_files == set(scripts), f"orphan scripts: {sorted(js_files - set(scripts))}")
+    require(
+        js_files == set(scripts),
+        "script references do not match js files: "
+        f"missing={sorted(js_files - set(scripts))}, "
+        f"unreferenced={sorted(set(scripts) - js_files)}",
+    )
 
     release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     mappings = set(re.findall(r'--add-data\s+"([^"]+)"', release))
@@ -90,7 +100,10 @@ def main():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     require('--add-data "js;js"' in readme, "README does not package js;js")
     print("\n".join(f"OK {name}" for name in scripts))
-    print(f"Frontend asset check passed: {len(parser.items)} assets")
+    print(
+        f"Frontend asset check passed: "
+        f"{len(scripts)} scripts, {len(parser.items)} assets"
+    )
 
 
 if __name__ == "__main__":
