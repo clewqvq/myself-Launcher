@@ -450,6 +450,12 @@ async function handleLaunch() {
     return;
   }
 
+  const preflightApproved = await preflightConfirmLaunch();
+  if (!preflightApproved) {
+    setLaunchStatus("已取消启动");
+    return;
+  }
+
   setLaunchStatus("准备启动");
 
   try {

@@ -941,6 +941,39 @@
           </div>
         </div>
       </div>
+
+      <div
+        class="preflight-overlay"
+        aria-hidden="true"
+        hidden
+      >
+        <section
+          class="preflight-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="preflight-title"
+        >
+          <div class="preflight-head">
+            <div class="preflight-heading">
+              <span class="preflight-kicker">启动前预检</span>
+              <h2 class="preflight-title" id="preflight-title">
+                启动前确认
+              </h2>
+            </div>
+            <span class="preflight-level" aria-live="polite">
+              建议确认
+            </span>
+          </div>
+          <p class="preflight-summary"></p>
+          <div class="preflight-list"></div>
+          <div class="preflight-actions">
+            <button class="preflight-cancel" type="button">取消</button>
+            <button class="preflight-confirm" type="button">
+              继续启动
+            </button>
+          </div>
+        </section>
+      </div>
     </main>
     <script src="js/01-state.js"></script>
     <script src="js/02-core-ui.js"></script>
@@ -955,5 +988,6 @@
     <script src="js/11-motion.js"></script>
     <script src="js/12-app.js"></script>
     <script src="js/13-spring.js"></script>
+    <script src="js/14-preflight.js"></script>
   </body>
 </html>
