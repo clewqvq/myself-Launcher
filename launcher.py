@@ -101,6 +101,8 @@ class Api(
         self._java_choice_cache = {}
         self._java_candidates_cache = None
         self._java_candidates_cache_time = 0
+        self._preflight_snapshot = None
+        self._preflight_snapshot_lock = threading.Lock()
 
     def _read_config(self):
         if self._config_cache is not None:

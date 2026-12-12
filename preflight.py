@@ -32,6 +32,8 @@ class PreflightMixin:
     def run_preflight_check(self, version_id=""):
         requested = str(version_id or "")
         checked_at = int(time.time())
+        with self._preflight_snapshot_lock:
+            self._preflight_snapshot = None
 
         try:
             info = self._preflight_info(requested)
@@ -42,8 +44,14 @@ class PreflightMixin:
 
             report_version = str(info.get("version_id") or requested)
             version_data = self._preflight_version_data(info)
+            required_java = self._required_java(report_version)
+            java_status = self.get_java_status(report_version)
             items = [
-                self._preflight_java_item(report_version),
+                self._preflight_java_item(
+                    report_version,
+                    required=required_java,
+                    status=java_status,
+                ),
                 self._preflight_memory_item(),
                 self._preflight_files_item(info),
                 self._preflight_loader_item(
@@ -64,6 +72,16 @@ class PreflightMixin:
                 "checked_at": checked_at,
                 "version_id": report_version,
             }
+
+            if level != "block":
+                with self._preflight_snapshot_lock:
+                    self._preflight_snapshot = {
+                        "info": info,
+                        "version_data": version_data,
+                        "required_java": required_java,
+                        "java_status": java_status,
+                        "expires_at": time.time() + 60,
+                    }
         except Exception as exc:
             report = {
                 "ok": False,
@@ -104,9 +122,16 @@ class PreflightMixin:
         except Exception:
             return {}
 
-    def _preflight_java_item(self, version_id):
-        required = self._required_java(version_id)
-        status = self.get_java_status(version_id)
+    def _preflight_java_item(
+        self,
+        version_id,
+        required=None,
+        status=None,
+    ):
+        if required is None:
+            required = self._required_java(version_id)
+        if status is None:
+            status = self.get_java_status(version_id)
         state = status.get("state", "")
 
         if not required:
