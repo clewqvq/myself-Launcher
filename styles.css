@@ -4004,13 +4004,18 @@ input:not([type="range"]):not([type="checkbox"]),
   height: 28px;
   min-height: 28px;
   padding: 0;
+  border-color: rgb(var(--surface-rgb) / 0.58);
   border-radius: 50%;
-  color: var(--launcher-muted);
+  background: rgb(var(--surface-rgb) / 0.78);
+  color: var(--launcher-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.52),
+    0 4px 12px rgb(24 36 52 / 0.12);
   font-size: 20px;
   line-height: 1;
-  opacity: 0;
-  pointer-events: none;
-  transform: scale(0.92);
+  opacity: 0.88;
+  pointer-events: auto;
+  transform: scale(1);
   transition:
     opacity var(--motion-fast) ease,
     transform var(--motion-fast) var(--ease-out),
@@ -4027,7 +4032,9 @@ input:not([type="range"]):not([type="checkbox"]),
 }
 
 .launch-log-close:hover {
-  transform: scale(1);
+  color: var(--launcher-ink);
+  opacity: 1;
+  transform: scale(1.06);
 }
 
 .launch-log-close:focus-visible {
