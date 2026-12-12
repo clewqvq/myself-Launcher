@@ -72,3 +72,9 @@ dist\
 ## 许可证
 
 本项目使用 MIT License，详见 [LICENSE](LICENSE)。
+
+## 设计语言
+
+界面统一采用拟态柔和阴影与动态液态玻璃。颜色、表面、阴影、圆角和动效分别复用 `--glass-*` / `--liquid-*`、`--shadow-*`、`--radius-*`、`--motion-*` 与 `--ease-*` token；浅色和深色主题只覆盖这些语义变量，按钮、面板和自定义透明度继续由 `--btn-alpha`、`--panel-alpha`、`--panel-blur` 等个性化变量控制。
+
+新增浮层或按钮时应复用现有 `.glass-surface` 材质、`--overlay-scrim` 遮罩和统一的 focus / disabled / motion 规则，不直接写近黑背景、固定透明度或独立动效时长。主按钮与角标保留更强的 primary glass 视觉权重，普通按钮沿用拟态 hover 与通用弹簧反馈。
