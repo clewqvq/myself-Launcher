@@ -23,7 +23,7 @@
 
 ## 运行
 
-使用下方打包命令生成 `dist\MinecraftLauncher\MinecraftLauncher.exe` 后运行。
+使用下方打包命令生成 `dist\MinecraftLauncherFixed\MinecraftLauncherFixed.exe` 后运行。
 
 ## 数据位置与更新启动器
 
@@ -31,13 +31,13 @@
 
 ```text
 dist\
-├── MinecraftLauncher\      程序目录
+├── MinecraftLauncherFixed\ 程序目录
 └── MinecraftLauncher-Data\ 本地数据目录
 ```
 
 该目录包含设置与个性化、导入文件夹、正版账号与头像、壁纸、译名和内容搜索缓存、日志、自动装配的 Java 运行时、回收站暂存以及默认 Minecraft 游戏目录。
 
-更新启动器时，只替换 `MinecraftLauncher` 程序目录，保留同级的 `MinecraftLauncher-Data` 不动；删除旧程序目录不会删除启动器数据。
+更新启动器时，只替换 `MinecraftLauncherFixed` 程序目录，保留同级的 `MinecraftLauncher-Data` 不动；删除旧程序目录不会删除启动器数据。
 
 可以通过环境变量 `MCL_DATA_DIR` 自定义数据目录，支持绝对路径或相对路径。
 
@@ -58,7 +58,7 @@ dist\
 ## 打包
 
 ```powershell
-.venv\bin\python.exe -m PyInstaller --noconfirm --clean --onedir --windowed --name MinecraftLauncher --add-data "index.html;." --add-data "styles.css;." --add-data "js;js" --add-data "assets/player-avatar.png;assets" launcher.py
+.venv\bin\python.exe -m PyInstaller --noconfirm --clean --onedir --windowed --name MinecraftLauncherFixed --add-data "index.html;." --add-data "styles.css;." --add-data "js;js" --add-data "assets/player-avatar.png;assets" launcher.py
 ```
 
 ## 发布安全
