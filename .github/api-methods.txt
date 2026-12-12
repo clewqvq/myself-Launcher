@@ -2,6 +2,7 @@ browse_java
 browse_wallpaper
 cancel_download
 choose_download_folder
+choose_modpack_file
 delete_version_content
 export_crash_log
 get_account_info
@@ -22,6 +23,7 @@ get_version_loaders
 get_versions
 import_folder
 import_path
+inspect_modpack
 install_java
 launch_game
 list_version_content

@@ -21,6 +21,7 @@ from java import JavaMixin
 from launch import LaunchMixin
 from crash import CrashMixin
 from preflight import PreflightMixin
+from modpack import ModpackMixin
 from data_paths import (
     ensure_data_dir,
     migrate_legacy_data,
@@ -37,6 +38,7 @@ class Api(
     LaunchMixin,
     CrashMixin,
     PreflightMixin,
+    ModpackMixin,
 ):
     def __init__(self, config_path=None):
         if config_path is None:
