@@ -1,6 +1,7 @@
 browse_java
 browse_wallpaper
 cancel_download
+cancel_modpack_import
 choose_download_folder
 choose_modpack_file
 delete_version_content
@@ -16,6 +17,7 @@ get_java_status
 get_launch_log
 get_launch_status
 get_minecraft_versions
+get_modpack_import_status
 get_preflight_report
 get_premium_login_status
 get_settings
@@ -36,6 +38,7 @@ search_content
 select_folder
 select_version
 start_content_download
+start_modpack_import
 start_premium_login
 start_version_download
 stop_game

@@ -1,12 +1,26 @@
+import hashlib
 import json
+import logging
 import os
 import re
+import shutil
 import stat
+import threading
+import time
+import uuid
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import PurePosixPath
 from pathlib import Path
 
 import webview
+
+from core import (
+    DownloadCancelled,
+    _DOWNLOAD_CANCEL,
+    _download_urls,
+    redact,
+)
 
 
 MAX_MODPACK_BYTES = 512 * 1024 * 1024
@@ -22,13 +36,428 @@ MODPACK_LOADER_KEYS = {
     "neoforge": "neoforge",
     "quilt-loader": "quilt",
 }
+_MODPACK_STATE_LOCK = threading.Lock()
 
 
 class ModpackError(RuntimeError):
     pass
 
 
+class _ModpackImportState:
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.phase = "idle"
+        self.progress = 0
+        self.message = ""
+        self.error = ""
+        self.result = None
+        self.running = False
+        self.cancelled = False
+
+    def begin(self, message):
+        with self._lock:
+            self.phase = "inspecting"
+            self.progress = 1
+            self.message = message
+            self.error = ""
+            self.result = None
+            self.running = True
+            self.cancelled = False
+
+    def update(self, phase, progress, message):
+        with self._lock:
+            self.phase = phase
+            self.progress = max(0, min(99, int(progress)))
+            self.message = message
+
+    def finish(self, result, message):
+        with self._lock:
+            self.phase = "completed"
+            self.progress = 100
+            self.message = message
+            self.error = ""
+            self.result = result
+            self.cancelled = False
+
+    def fail(self, error):
+        with self._lock:
+            self.phase = "failed"
+            self.progress = 0
+            self.message = "整合包导入失败"
+            self.error = str(error)
+            self.result = None
+            self.cancelled = False
+
+    def cancel(self):
+        with self._lock:
+            if not self.running:
+                return
+            self.phase = "cancelled"
+            self.progress = 0
+            self.message = "已取消"
+            self.error = ""
+            self.result = None
+            self.cancelled = True
+
+    def stop(self):
+        with self._lock:
+            self.running = False
+
+    def snapshot(self):
+        with self._lock:
+            return {
+                "phase": self.phase,
+                "progress": self.progress,
+                "message": self.message,
+                "error": self.error,
+                "result": self.result,
+                "running": self.running,
+                "cancelled": self.cancelled,
+            }
+
+
 class ModpackMixin:
+    def start_modpack_import(self, path, options=None):
+        state = self._modpack_state()
+        if state.snapshot()["running"]:
+            return {"ok": False, "message": "已有整合包导入任务"}
+        if self.download_state.snapshot()["running"]:
+            return {"ok": False, "message": "已有下载任务正在进行"}
+
+        report = self.inspect_modpack(path)
+        if not report.get("ok") or not report.get("can_import"):
+            message = "；".join(report.get("warnings") or [])
+            return {
+                "ok": False,
+                "message": message or "当前整合包无法导入",
+            }
+
+        _DOWNLOAD_CANCEL.clear()
+        state.begin("正在准备导入")
+        thread = threading.Thread(
+            target=self._modpack_import_worker,
+            args=(str(path), report, options or {}),
+            daemon=True,
+        )
+        thread.start()
+        return {"ok": True, "message": "已开始导入"}
+
+    def get_modpack_import_status(self):
+        return self._modpack_state().snapshot()
+
+    def cancel_modpack_import(self):
+        state = self._modpack_state()
+        if not state.snapshot()["running"]:
+            return {"ok": False, "message": "没有进行中的整合包导入"}
+        _DOWNLOAD_CANCEL.set()
+        state.cancel()
+        return {"ok": True, "message": "已取消"}
+
+    def _modpack_state(self):
+        state = getattr(self, "_modpack_import_state", None)
+        if state is not None:
+            return state
+        with _MODPACK_STATE_LOCK:
+            state = getattr(self, "_modpack_import_state", None)
+            if state is None:
+                state = _ModpackImportState()
+                self._modpack_import_state = state
+        return state
+
+    def _modpack_import_worker(self, path, report, options):
+        state = self._modpack_state()
+        temp_root = (
+            self.config_path.parent
+            / "cache"
+            / "modpack_tmp"
+            / uuid.uuid4().hex
+        )
+        build_root = temp_root / "build"
+        target_root = self._modpack_game_root_readonly()
+        target_id = str(report["version_id"])
+        target_folder = target_root / "versions" / target_id
+        backup_folder = None
+
+        try:
+            state.update("inspecting", 3, "正在复核整合包")
+            fresh = self.inspect_modpack(path)
+            if not fresh.get("ok") or not fresh.get("can_import"):
+                raise ModpackError(
+                    "；".join(fresh.get("warnings") or [])
+                    or "整合包复核失败"
+                )
+            report = fresh
+            target_id = str(report["version_id"])
+            target_folder = target_root / "versions" / target_id
+
+            build_root.mkdir(parents=True, exist_ok=True)
+            state.update("preparing", 6, "正在创建版本文件")
+            self._modpack_create_version(report, build_root)
+
+            if report["format"] == "mrpack":
+                self._modpack_download_mrpack(
+                    Path(path),
+                    report,
+                    build_root,
+                    state,
+                )
+            else:
+                self._modpack_download_curseforge(
+                    report,
+                    build_root,
+                    state,
+                )
+
+            self._modpack_check_cancel()
+            state.update("overrides", 90, "正在应用整合包覆盖文件")
+            self._modpack_extract_overrides(
+                Path(path),
+                report,
+                build_root,
+            )
+            self._modpack_check_cancel()
+            self._modpack_validate_build_size(build_root)
+
+            target_folder.parent.mkdir(parents=True, exist_ok=True)
+            if target_folder.exists():
+                backup_root = (
+                    self.config_path.parent
+                    / "cache"
+                    / "modpack_backups"
+                )
+                backup_root.mkdir(parents=True, exist_ok=True)
+                backup_folder = backup_root / (
+                    f"{target_id}.backup-"
+                    f"{time.strftime('%Y%m%d-%H%M%S')}"
+                )
+                if backup_folder.exists():
+                    backup_folder = backup_root / (
+                        f"{backup_folder.name}-{uuid.uuid4().hex[:6]}"
+                    )
+                state.update("backup", 93, "正在备份同名版本")
+                shutil.move(str(target_folder), str(backup_folder))
+
+            state.update(
+                "finalizing",
+                96,
+                "正在复制整合包到游戏目录",
+            )
+            try:
+                shutil.move(str(build_root), str(target_folder))
+                self._modpack_invalidate_version_cache(target_root)
+                info = self._build_import_info(
+                    target_root,
+                    version_id=target_id,
+                )
+                if not info:
+                    raise ModpackError("导入后无法识别新版本")
+                data = self._read_config()
+                existing = self._find_imported_entry(data, target_root)
+                info = self._prepare_folder_entry(
+                    info,
+                    existing,
+                    selected_version_id=target_id,
+                )
+                self._upsert_imported(info)
+                self.imported_info = info
+            except Exception:
+                if target_folder.exists():
+                    shutil.rmtree(target_folder, ignore_errors=True)
+                if backup_folder and backup_folder.exists():
+                    shutil.move(str(backup_folder), str(target_folder))
+                raise
+
+            result = {
+                "version_id": target_id,
+                "display_name": info.get("display_name") or target_id,
+                "version_folder": str(target_folder),
+                "game_root": str(target_root),
+                "backup_path": str(backup_folder) if backup_folder else "",
+            }
+            state.finish(result, f"{target_id} 导入完成")
+        except DownloadCancelled:
+            state.cancel()
+        except Exception as exc:
+            try:
+                logging.getLogger("launcher.task.download").error(
+                    "整合包导入失败：%s",
+                    redact(f"{path}\n{exc}"),
+                )
+            except Exception:
+                pass
+            state.fail(exc)
+        finally:
+            try:
+                if temp_root.exists():
+                    shutil.rmtree(temp_root, ignore_errors=True)
+            except Exception:
+                pass
+            state.stop()
+
+    def _modpack_create_version(self, report, build_root):
+        source_json = Path(report["local_version_json"])
+        source_jar = Path(report["local_version_jar"])
+        if not source_json.is_file() or not source_jar.is_file():
+            raise ModpackError("本地加载器版本文件不存在")
+
+        version_data = json.loads(source_json.read_text(encoding="utf-8"))
+        target_id = str(report["version_id"])
+        version_data["id"] = target_id
+        version_data["clientVersion"] = str(report["mc_version"])
+        version_data["modpackName"] = str(report["name"])
+        (build_root / f"{target_id}.json").write_text(
+            json.dumps(version_data, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        shutil.copy2(source_jar, build_root / f"{target_id}.jar")
+
+    def _modpack_download_mrpack(
+        self,
+        path,
+        report,
+        build_root,
+        state,
+    ):
+        files = [
+            item
+            for item in report.get("files") or []
+            if item.get("path")
+            and item.get("downloads")
+            and item.get("sha1")
+        ]
+        total = max(len(files), 1)
+
+        def download(item):
+            self._modpack_check_cancel()
+            relative = self._modpack_safe_path(item["path"])
+            if relative is None:
+                raise ModpackError(f"下载路径不安全：{item['path']}")
+            target = build_root / relative
+            if (
+                relative.parent == PurePosixPath(".")
+                and relative.name in (
+                    f"{report['version_id']}.json",
+                    f"{report['version_id']}.jar",
+                )
+            ):
+                raise ModpackError("整合包文件不能覆盖版本配置")
+            _download_urls(
+                item["downloads"],
+                target,
+                item["sha1"],
+            )
+            digest = hashlib.sha1(target.read_bytes()).hexdigest()
+            if digest.lower() != str(item["sha1"]).lower():
+                raise ModpackError(f"SHA1 校验失败：{relative}")
+            return relative.as_posix()
+
+        if not files:
+            return
+
+        with ThreadPoolExecutor(max_workers=min(6, len(files))) as executor:
+            futures = {
+                executor.submit(download, item): item for item in files
+            }
+            for index, future in enumerate(as_completed(futures), 1):
+                self._modpack_check_cancel()
+                future.result()
+                state.update(
+                    "downloading",
+                    10 + round(index / total * 75),
+                    f"正在下载整合包文件 {index}/{total}",
+                )
+
+    def _modpack_download_curseforge(self, report, build_root, state):
+        files = [
+            item
+            for item in report.get("files") or []
+            if item.get("project_id") and item.get("file_id")
+        ]
+        total = max(len(files), 1)
+        loader = report["loaders"][0] if report.get("loaders") else ""
+        if loader == "vanilla":
+            loader = ""
+
+        for index, item in enumerate(files, 1):
+            self._modpack_check_cancel()
+            file_info = self._content_file_curseforge(
+                "mods",
+                item["project_id"],
+                report["mc_version"],
+                loader,
+                item["file_id"],
+            )
+            url = self._modpack_http_url(file_info.get("url"))
+            if not url:
+                raise ModpackError(
+                    f"CurseForge 文件 {item['file_id']} 无下载地址"
+                )
+            sha1 = str(file_info.get("sha1") or "")
+            if not sha1:
+                raise ModpackError(
+                    f"CurseForge 文件 {item['file_id']} 缺少 SHA1"
+                )
+            file_name = Path(
+                str(file_info.get("file_name") or "")
+            ).name or f"{item['project_id']}-{item['file_id']}.jar"
+            target = build_root / "mods" / file_name
+            if target.exists():
+                target = target.with_name(
+                    f"{target.stem}-{item['file_id']}{target.suffix}"
+                )
+            _download_urls(
+                (url,),
+                target,
+                sha1,
+            )
+            state.update(
+                "downloading",
+                10 + round(index / total * 75),
+                f"正在下载 CurseForge 文件 {index}/{total}",
+            )
+
+    def _modpack_extract_overrides(self, path, report, build_root):
+        with zipfile.ZipFile(path) as archive:
+            entries, _ = self._modpack_safe_entries(archive)
+            prefix = str(report.get("overrides_dir") or "overrides").strip("/")
+            prefix = f"{prefix}/"
+            reserved = {
+                f"{report['version_id']}.json",
+                f"{report['version_id']}.jar",
+            }
+
+            for name, item in entries.items():
+                if not name.startswith(prefix):
+                    continue
+                relative_name = name[len(prefix):]
+                relative = self._modpack_safe_path(relative_name)
+                if relative is None:
+                    raise ModpackError(
+                        f"overrides 路径不安全：{relative_name}"
+                    )
+                if relative.as_posix() in reserved:
+                    raise ModpackError("overrides 不能覆盖版本配置")
+                self._modpack_check_cancel()
+                target = build_root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(archive.read(item))
+
+    def _modpack_invalidate_version_cache(self, game_root):
+        keys = {
+            os.path.normcase(os.path.abspath(game_root)),
+            os.path.normcase(os.path.abspath(Path(game_root) / "versions")),
+        }
+        for key in list(self._version_cache):
+            if os.path.normcase(os.path.abspath(key)) in keys:
+                self._version_cache.pop(key, None)
+
+    def _modpack_check_cancel(self):
+        if (
+            _DOWNLOAD_CANCEL.is_set()
+            or self._modpack_state().snapshot()["cancelled"]
+        ):
+            raise DownloadCancelled("已取消")
+
     def choose_modpack_file(self):
         try:
             window = webview.windows[0] if webview.windows else None
@@ -122,7 +551,7 @@ class ModpackMixin:
                 )
 
             mode = (item.external_attr >> 16) & 0o170000
-            if mode == stat.S_IFLNK:
+            if mode and mode != stat.S_IFREG:
                 continue
 
             total_size += int(item.file_size or 0)
@@ -131,6 +560,17 @@ class ModpackMixin:
             entries[relative.as_posix()] = item
 
         return entries, total_size
+
+    @staticmethod
+    def _modpack_validate_build_size(build_root):
+        total_size = 0
+        for path in Path(build_root).rglob("*"):
+            if path.is_file():
+                total_size += int(path.stat().st_size)
+                if total_size > MAX_MODPACK_BYTES:
+                    raise ModpackError(
+                        "整合包下载与覆盖文件合计超过 512 MB 限制"
+                    )
 
     @staticmethod
     def _modpack_safe_path(value):
@@ -243,6 +683,7 @@ class ModpackMixin:
             total_size=sum(item["size"] for item in files),
             archive_size=archive_size,
             override_count=override_count,
+            overrides_dir="overrides",
             warnings=warnings,
         )
 
@@ -324,6 +765,7 @@ class ModpackMixin:
             total_size=0,
             archive_size=archive_size,
             override_count=override_count,
+            overrides_dir=override_path.as_posix(),
             warnings=warnings,
         )
 
@@ -397,6 +839,7 @@ class ModpackMixin:
         total_size,
         archive_size,
         override_count,
+        overrides_dir,
         warnings,
     ):
         warnings = list(warnings)
@@ -437,7 +880,11 @@ class ModpackMixin:
             loader_family,
         )
         try:
-            target_folder = self._download_game_root() / "versions" / target_id
+            target_folder = (
+                self._modpack_game_root_readonly()
+                / "versions"
+                / target_id
+            )
         except Exception:
             target_folder = self.config_path.parent / "minecraft" / "versions" / target_id
         if target_folder.exists():
@@ -463,6 +910,7 @@ class ModpackMixin:
             "total_size": int(total_size),
             "archive_size": int(archive_size),
             "override_count": int(override_count),
+            "overrides_dir": overrides_dir,
             "warnings": warnings,
             "can_import": bool(can_import),
             "files": files,
@@ -486,6 +934,48 @@ class ModpackMixin:
                 else ""
             ),
         }
+
+    def _modpack_game_root_readonly(self):
+        info = self.imported_info
+        if isinstance(info, dict) and info.get("game_root"):
+            root = Path(info["game_root"])
+            if root.is_dir():
+                return root.resolve()
+
+        try:
+            data = self._read_config()
+            folders = data.get("imported_folders")
+            if not isinstance(folders, list):
+                legacy = data.get("imported")
+                folders = [legacy] if isinstance(legacy, dict) else []
+            selected = str(data.get("selected_folder") or "")
+            entries = [
+                item
+                for item in folders
+                if isinstance(item, dict)
+            ]
+            entry = next(
+                (
+                    item
+                    for item in entries
+                    if str(item.get("source_folder") or "") == selected
+                ),
+                entries[0] if entries else None,
+            )
+            if entry:
+                root = Path(
+                    str(
+                        entry.get("game_root")
+                        or entry.get("source_folder")
+                        or ""
+                    )
+                )
+                if root.is_dir():
+                    return root.resolve()
+        except Exception:
+            pass
+
+        return (self.config_path.parent / "minecraft").resolve()
 
     def _modpack_find_local_version(self, mc_version, loader_family):
         seen_sources = set()
