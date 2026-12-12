@@ -13,6 +13,39 @@
   --glass-border: rgba(20 22 26 / 0.1);
   --glass-highlight: rgba(255 255 255 / 0.86);
   --glass-shadow: 0 10px 30px rgb(20 22 26 / 0.09);
+  --glass-overlay: rgb(var(--surface-rgb) / 0.38);
+  --glass-log-surface: rgb(var(--surface-rgb) / 0.3);
+  --glass-inset:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgb(255 255 255 / 0.12);
+  --glass-backdrop: blur(var(--liquid-blur))
+    saturate(var(--liquid-saturation)) contrast(1.04);
+  --overlay-scrim: rgb(16 22 30 / 0.24);
+  --primary-bg:
+    radial-gradient(
+      circle at 32% 24%,
+      rgb(255 255 255 / 0.2),
+      transparent 36%
+    ),
+    linear-gradient(
+      145deg,
+      rgb(70 83 98 / 0.96),
+      rgb(35 44 56 / 0.96)
+    );
+  --primary-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 0.2),
+    inset 0 -3px 8px rgb(16 22 30 / 0.32),
+    0 4px 8px rgb(20 22 26 / 0.18),
+    0 20px 48px rgb(20 22 26 / 0.28);
+  --primary-shadow-hover:
+    inset 0 2px 2px rgb(255 255 255 / 0.24),
+    0 0 0 7px rgb(88 169 242 / 0.13),
+    0 24px 58px rgb(20 22 26 / 0.3);
+  --primary-ring: rgb(255 255 255 / 0.16);
+  --error-color: #a33b36;
+  --disabled-opacity: 0.48;
+  --reduced-transparency-bg: rgb(255 255 255 / 0.93);
+  --close-size: 36px;
   --page-bg: linear-gradient(145deg, #fbfcfe, #f3f7fb 55%, #eef5fb);
   --theme-item-bg: rgba(255 255 255 / 0.46);
   --theme-placeholder-bg: rgba(255 255 255 / 0.32);
@@ -83,6 +116,35 @@
   --glass-border: rgba(255 255 255 / 0.14);
   --glass-highlight: rgba(255 255 255 / 0.12);
   --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.38);
+  --glass-overlay: rgb(var(--surface-rgb) / 0.5);
+  --glass-log-surface: rgb(var(--surface-rgb) / 0.46);
+  --glass-inset:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04);
+  --overlay-scrim: rgb(5 10 16 / 0.46);
+  --primary-bg:
+    radial-gradient(
+      circle at 32% 24%,
+      rgb(255 255 255 / 0.18),
+      transparent 38%
+    ),
+    linear-gradient(
+      145deg,
+      rgb(92 110 132 / 0.9),
+      rgb(37 48 61 / 0.88)
+    );
+  --primary-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 0.18),
+    inset 0 -3px 8px rgb(0 0 0 / 0.3),
+    0 4px 8px rgb(0 0 0 / 0.24),
+    0 22px 52px rgb(0 0 0 / 0.34);
+  --primary-shadow-hover:
+    inset 0 2px 2px rgb(255 255 255 / 0.22),
+    0 0 0 7px rgb(88 169 242 / 0.18),
+    0 26px 62px rgb(0 0 0 / 0.38);
+  --primary-ring: rgb(255 255 255 / 0.22);
+  --error-color: #ff8b85;
+  --reduced-transparency-bg: rgb(var(--surface-rgb) / 0.9);
   --page-bg: linear-gradient(145deg, #11151a, #181d24 55%, #202730);
   --theme-item-bg: rgba(255 255 255 / 0.08);
   --theme-placeholder-bg: rgba(255 255 255 / 0.06);
@@ -545,7 +607,7 @@ body {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(16 22 30 / 0.24);
+  background: var(--overlay-scrim);
   backdrop-filter: blur(8px);
 }
 
@@ -560,7 +622,7 @@ body {
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   background: var(--glass-bg-strong);
-  box-shadow: 0 24px 60px rgb(16 22 30 / 0.22);
+  box-shadow: var(--shadow-dialog);
   flex-direction: column;
   gap: 8px;
 }
@@ -738,7 +800,7 @@ body {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(16 22 30 / 0.25);
+  background: var(--overlay-scrim);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -809,7 +871,7 @@ body {
   padding: 14px;
   border: 1px solid rgb(var(--surface-rgb) / 0.3);
   border-radius: var(--radius-control);
-  background: rgb(0 0 0 / 0.04);
+  background: var(--glass-log-surface);
   color: var(--launcher-ink);
   font-family:
     "Cascadia Mono",
@@ -825,7 +887,7 @@ body {
 }
 
 [data-theme="dark"] .crash-log-content {
-  background: rgb(0 0 0 / 0.24);
+  background: var(--glass-log-surface);
 }
 
 .crash-advice {
@@ -2126,7 +2188,7 @@ button:focus-visible {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(16 22 30 / 0.24);
+  background: var(--overlay-scrim);
   backdrop-filter: blur(8px) saturate(1.2);
 }
 
@@ -2140,9 +2202,7 @@ button:focus-visible {
   border: 1px solid var(--glass-border);
   border-radius: 20px;
   background: var(--glass-bg-strong);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    0 24px 60px rgb(16 22 30 / 0.22);
+  box-shadow: var(--shadow-dialog);
 }
 
 .confirm-message {
@@ -2297,7 +2357,7 @@ button:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--launcher-black);
+  background: var(--primary-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   cursor: pointer;
@@ -2363,7 +2423,7 @@ button:focus-visible {
   min-width: 0;
   margin-left: -16px;
   padding: 10px 14px 10px 32px;
-  border: 3px solid var(--launcher-black);
+  border: 2px solid var(--liquid-rim);
   border-radius: 999px;
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
@@ -2409,23 +2469,18 @@ button:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 22px;
-  background: linear-gradient(145deg, #1c2025, #0d0f12);
+  background: var(--primary-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   color: var(--launcher-white);
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 18px 40px rgb(20 22 26 / 0.2);
+  box-shadow: var(--primary-shadow);
 }
 
 .corner-tile:hover {
   filter: brightness(1.1);
   transform: none;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    0 0 0 6px rgb(88 169 242 / 0.16),
-    0 20px 48px rgb(20 22 26 / 0.26);
+  box-shadow: var(--primary-shadow-hover);
 }
 
 .corner-panel {
@@ -2752,49 +2807,32 @@ button:not(.play-button):not(.launch-ring-button):not(.corner-tile):active {
 }
 
 .play-button {
-  background:
-    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.16), transparent 36%),
-    linear-gradient(145deg, #24292f, #0d0f12 72%);
-  box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 0.14),
-    inset 0 -3px 8px rgb(0 0 0 / 0.38),
-    0 3px 6px rgb(20 22 26 / 0.2),
-    0 18px 44px rgb(20 22 26 / 0.3);
+  background: var(--primary-bg);
+  box-shadow: var(--primary-shadow);
 }
 
 .play-button::after {
   content: "";
   position: absolute;
   inset: 5px;
-  border: 1px solid rgb(255 255 255 / 0.1);
+  border: 1px solid var(--primary-ring);
   border-radius: inherit;
   pointer-events: none;
 }
 
 .play-button:hover {
   transform: translateY(-2px) scale(1.025);
-  box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 0.18),
-    0 0 0 7px rgb(88 169 242 / 0.13),
-    0 24px 58px rgb(20 22 26 / 0.34);
+  box-shadow: var(--primary-shadow-hover);
 }
 
 .play-button:active {
   transform: translateY(1px) scale(0.94);
-  box-shadow:
-    inset 0 4px 9px rgb(0 0 0 / 0.45),
-    0 8px 20px rgb(20 22 26 / 0.22);
+  box-shadow: var(--shadow-pressed);
 }
 
 .corner-tile {
-  background:
-    radial-gradient(circle at 32% 22%, rgb(255 255 255 / 0.14), transparent 38%),
-    linear-gradient(145deg, #24292f, #0d0f12 74%);
-  box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 0.12),
-    inset 0 -3px 8px rgb(0 0 0 / 0.38),
-    0 4px 8px rgb(20 22 26 / 0.18),
-    0 20px 48px rgb(20 22 26 / 0.3);
+  background: var(--primary-bg);
+  box-shadow: var(--primary-shadow);
 }
 
 .avatar-wrap {
@@ -3242,7 +3280,7 @@ input:not([type="range"]):not([type="checkbox"]),
   .launch-log-panel,
   .launch-status,
   button:not(.play-button):not(.launch-ring-button):not(.corner-tile) {
-    background: rgb(255 255 255 / 0.97);
+    background: var(--reduced-transparency-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -3259,7 +3297,7 @@ input:not([type="range"]):not([type="checkbox"]),
   [data-theme="dark"] .launch-log-panel,
   [data-theme="dark"] .launch-status,
   [data-theme="dark"] button:not(.play-button):not(.launch-ring-button):not(.corner-tile) {
-    background: rgb(20 24 30 / 0.97);
+    background: var(--reduced-transparency-bg);
   }
 }
 
